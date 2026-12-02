@@ -75,7 +75,7 @@
             box-shadow: 0 0 20px rgba(234, 179, 8, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
         }
 
-        .board-cell.cell-special {
+        .board-cell.cell-mystery {
             background: linear-gradient(145deg, #312e81 0%, #1e1b4b 100%);
             border-color: #6366f1;
         }
@@ -477,7 +477,7 @@
             <div class="bg-slate-900/90 rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-xl">
                 <div class="flex items-center gap-4">
                     <div id="player-turn-badge" class="w-12 h-12 rounded-xl token-p1 flex items-center justify-center font-black text-xl shadow-lg">
-                        P1
+                        🦊
                     </div>
                     <div>
                         <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 block">It's the turn of</span>
@@ -521,7 +521,7 @@
                 </div>
                 <div class="text-center space-y-1">
                     <h3 class="text-xl font-black text-white" id="turn-choice-title">Player 1, choose your difficulty for this turn</h3>
-                    <p class="text-xs text-slate-400">A higher difficulty lets you move more squares.</p>
+                    <p class="text-xs text-slate-400">A higher difficulty lets you move more squares. A dice roll adds a bonus of 0 or 1.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
@@ -529,7 +529,7 @@
                     <button onclick="chooseTurnDifficulty('easy')" class="p-5 rounded-2xl border-2 border-emerald-500/40 bg-slate-950 hover:bg-emerald-500/10 hover:border-emerald-500 text-left transition group active:scale-[0.98]">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-black text-emerald-400 text-base">Easy</span>
-                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold text-xs">+1 Square</span>
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold text-xs">+1 to +2 Squares</span>
                         </div>
                         <p class="text-xs text-slate-300 font-semibold mb-1">1 Question</p>
                         <p class="text-[11px] text-slate-400">Safe choice: keep moving without much risk.</p>
@@ -539,7 +539,7 @@
                     <button onclick="chooseTurnDifficulty('medium')" class="p-5 rounded-2xl border-2 border-amber-500/40 bg-slate-950 hover:bg-amber-500/10 hover:border-amber-500 text-left transition group active:scale-[0.98]">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-black text-amber-400 text-base">Medium</span>
-                            <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs">+2 Squares</span>
+                            <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs">+2 to +3 Squares</span>
                         </div>
                         <p class="text-xs text-slate-300 font-semibold mb-1">2 questions in a row</p>
                         <p class="text-[11px] text-slate-400">You must answer both correctly.</p>
@@ -549,10 +549,10 @@
                     <button onclick="chooseTurnDifficulty('hard')" class="p-5 rounded-2xl border-2 border-rose-500/40 bg-slate-950 hover:bg-rose-500/10 hover:border-rose-500 text-left transition group active:scale-[0.98]">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-black text-rose-400 text-base">Hard</span>
-                            <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-bold text-xs">+3 Squares</span>
+                            <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-bold text-xs">+3 to +4 Squares</span>
                         </div>
                         <p class="text-xs text-slate-300 font-semibold mb-1">3 questions in a row</p>
-                        <p class="text-[11px] text-slate-400">Big move! Jump 3 squares ahead.</p>
+                        <p class="text-[11px] text-slate-400">Big move! Jump 3 or 4 squares ahead.</p>
                     </button>
                 </div>
             </div>
@@ -2142,7 +2142,7 @@
         const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
         const curPlayer = () => gameState.players[gameState.currentPlayerIndex];
         const alivePlayers = () => gameState.players.filter(p => !p.eliminated);
-        const maxLives = () => GLOBAL_MODES[gameConfig.globalMode].maxLives;
+        const maxLives = () => (window.__vqSudden ? 1 : GLOBAL_MODES[gameConfig.globalMode].maxLives);
 
         function el(tag, cls, text) {
             const node = document.createElement(tag);
@@ -2310,7 +2310,7 @@
                     pic.src = studyImg;
                     pic.alt = v.word;
                     pic.loading = 'lazy';
-                    pic.className = 'w-full rounded-xl';
+                    pic.className = 'w-full rounded-xl'; pic.onerror = () => pic.remove();
                     card.appendChild(pic);
                 }
                 grid.appendChild(card);
@@ -3603,10 +3603,10 @@ function renderQuestion() {
 
         // Keys 1-4 answer multiple-choice questions
         document.addEventListener('keydown', e => {
-            if (!['1', '2', '3', '4'].includes(e.key) || e.target.matches('input, select, textarea')) return;
+            if (!['1', '2', '3', '4'].includes(e.key) || (e.target.matches && e.target.matches('input, select, textarea'))) return;
             if ($('question-panel').classList.contains('hidden') || gameState.answerLocked) return;
             const grid = $('options-grid');
-            if (grid.querySelector('select')) return;
+            const kq = gameState.activeQuestions[gameState.currentQuestionIdx]; if (!kq || !kq.target || !kq.target.options) return;
             const btn = grid.querySelectorAll('button')[Number(e.key) - 1];
             if (btn) btn.click();
         });
@@ -3668,8 +3668,14 @@ function renderQuestion() {
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const SV = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const curQ = () => gameState.activeQuestions[gameState.currentQuestionIdx].target;
-const NEW = ['cloze', 'order', 'type'];
-const vq = { theme: 'classic', mode: 'classic', turns: 0, eventUntil: 0, clock: null, bd: null };
+const NEW = ['cloze', 'order', 'type', 'image'];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+hideAllOverlays = (orig => function () {
+  orig(); document.querySelectorAll('.vq-ovl').forEach(n => n.remove());
+  if (vq.spin) { clearInterval(vq.spin); vq.spin = null; }
+})(hideAllOverlays);
+const vq = { theme: 'classic', mode: 'classic', turns: 0, eventUntil: 0, clock: null, bd: null, spin: null };
+vq.busy = () => !!document.querySelector('.vq-ovl') || ['shop-modal', 'mystery-modal', 'confirm-modal', 'leaderboard-modal'].some(i => !$(i).classList.contains('hidden'));
 function updEvent() {
   let b = $('vq-event'); const g = $('game-screen');
   if (!vq.bd || gameState.over || g.classList.contains('hidden') || vq.turns >= vq.bd.u) { b && b.remove(); g.classList.remove('vq-event'); return; }
@@ -3685,17 +3691,30 @@ const S = [
  ['I feel ___ about my talk because I practiced a lot.', 'Confident'], ['This project is ___, but I enjoy hard problems.', 'Challenging'],
  ['Remember to ___ your files in case the computer breaks.', 'Back up'], ['We will ___ the plan again before the meeting.', 'Go over'],
  ['Please ___ this email to the whole team.', 'Forward'], ['You can ___ the photo to the message.', 'Attach'],
- ['Click here to ___ the app to your phone.', 'Download'], ['We always ___ paper, so we need to order more.', 'Run out of']
+ ['Click here to ___ the app to your phone.', 'Download'], ['We always ___ paper, so we need to order more.', 'Run out of'],
+ ['I will ___ you tomorrow to see how the project is going.', 'Check in with'], ['I need to ___ the Wi-Fi to send this email.', 'Get on'],
+ ['Please ___ every page of the contract carefully.', 'Go through'], ['Can you ___ a short presentation for Monday?', 'Put together'],
+ ['I cannot ___ how to open this file.', 'Figure out'], ['You have to ___ down to see the rest of the page.', 'Scroll'],
+ ['Please ___ the old photos to free up space.', 'Delete'], ['I will ___ the video to the school website tonight.', 'Upload'],
+ ['Copy the text and then ___ it in the document.', 'Paste'], ['I like to ___ online stores on weekends without buying anything.', 'Browse']
 ];
 (() => {
-  let id = 82; const pool = S.map(s => s[1]);
+  let id = 82;
+  const BAD = { 'Go over': ['Go through'], 'Go through': ['Go over'], 'Upload': ['Download'], 'Download': ['Upload'], 'Scroll': ['Browse'], 'Browse': ['Scroll'], 'Supportive': ['Laid-back'], 'Laid-back': ['Supportive'], 'Experienced': ['Confident'], 'Confident': ['Experienced'], 'Attach': ['Forward'], 'Forward': ['Attach'] };
   const cat = w => (vocabList.find(v => v.word.toLowerCase() === w.toLowerCase()) || {}).cat || 'Work & Co-workers';
   S.forEach(([sen, w]) => {
-    const opts = shuffle([w, ...shuffle(pool.filter(x => x !== w)).slice(0, 3)]);
+    const near = vocabList.filter(v => v.cat === cat(w) && v.word !== w && !(BAD[w] || []).includes(v.word)).map(v => v.word);
+    const opts = shuffle([w, ...shuffle(near).slice(0, 3)]);
     questionsDatabase.push({ id: id++, kind: 'cloze', cat: cat(w), shown: sen, options: opts, answer: w, w });
-    questionsDatabase.push({ id: id++, kind: 'order', cat: cat(w), shown: sen.replace('___', w.toLowerCase() === w ? w : w[0].toLowerCase() + w.slice(1)), answer: w, w });
+    { const filled = sen.replace('___', w[0].toLowerCase() + w.slice(1)); questionsDatabase.push({ id: id++, kind: 'order', cat: cat(w), shown: filled, answer: filled, w }); }
     const v = vocabList.find(x => x.word.toLowerCase() === w.toLowerCase());
     if (v) questionsDatabase.push({ id: id++, kind: 'type', cat: v.cat, shown: v.meaning, answer: v.word, w });
+  });
+  // Picture questions: look at the image and choose the word (answers are never shown in the image text)
+  vocabList.forEach(v => {
+    if (!STUDY_IMAGES[v.word]) return;
+    const near = vocabList.filter(x => x.cat === v.cat && x.word !== v.word && !(BAD[v.word] || []).includes(x.word)).map(x => x.word);
+    questionsDatabase.push({ id: id++, kind: 'image', cat: v.cat, shown: STUDY_IMAGES[v.word], options: shuffle([v.word, ...shuffle(near).slice(0, 3)]), answer: v.word, w: v.word });
   });
 })();
 
@@ -3703,13 +3722,19 @@ function customRender(q) {
   gameState.answerLocked = false;
   $('question-progress-label').innerText = `Question ${gameState.currentQuestionIdx + 1} of ${gameState.activeQuestions.length}`;
   $('question-mode-badge').innerText = q.cat;
-  $('question-title').innerText = { cloze: 'Complete the sentence', order: 'Put the words in order', type: 'Type the word' }[q.kind];
+  $('question-title').innerText = { cloze: 'Complete the sentence', order: 'Put the words in order', type: 'Type the word', image: 'Which word matches the picture?' }[q.kind];
   const d = $('question-display-area'), g = $('options-grid'); d.innerHTML = ''; g.innerHTML = '';
   const card = el('div', 'question-card-enter px-6 py-5 bg-slate-800 border-2 border-teal-500/40 rounded-2xl text-center max-w-xl text-lg font-bold text-white',
-    q.kind === 'order' ? 'Tap the words to build the sentence' : q.shown);
+    q.kind === 'order' ? 'Tap the words to build the sentence' : (q.kind === 'image' ? '' : q.shown));
   d.appendChild(card);
+  if (q.kind === 'image') {
+    const im = el('img', 'max-h-56 mx-auto rounded-xl'); im.src = q.shown; im.alt = 'Picture to identify';
+    const info = vocabList.find(x => x.word === q.answer);
+    im.onerror = () => im.replaceWith(el('p', 'text-base font-semibold', `(Image not available) ${info ? info.meaning : ''}`)); // still answerable
+    card.appendChild(im);
+  }
   g.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2';
-  if (q.kind === 'cloze') {
+  if (q.kind === 'cloze' || q.kind === 'image') {
     q.options.forEach(o => { const b = el('button', 'p-4 bg-slate-800/90 hover:bg-slate-700 border-2 border-slate-700 hover:border-teal-400 rounded-2xl font-bold text-slate-100 text-left', o); b.onclick = () => handleAnswer(o === q.answer, b); g.appendChild(b); });
   } else if (q.kind === 'type') {
     g.className = 'grid grid-cols-1 gap-3 pt-2';
@@ -3754,12 +3779,14 @@ function useLife(k) {
   if (gameState.answerLocked) return; const q = curQ(), I = inv(curPlayer());
   if (k === 'fifty') {
     if (!q.options || q.kind === 'matching') return showToast('50/50 needs a multiple-choice question', 'cyan');
-    const wrong = [...$('options-grid').querySelectorAll('button')].filter(b => !b.textContent.trim().endsWith(q.answer));
-    shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.style.opacity = '.25'; });
+    const live = [...$('options-grid').querySelectorAll('button')].filter(b => !b.disabled);
+    const wrong = live.filter(b => !b.textContent.trim().endsWith(q.answer));
+    if (!wrong.length || live.length < 3) return showToast('Nothing left to remove', 'cyan');
+    shuffle(wrong).slice(0, Math.min(2, live.length - 2)).forEach(b => { b.disabled = true; b.style.opacity = '.25'; });
   } else if (k === 'skipq') {
     gameState.activeQuestions[gameState.currentQuestionIdx].target = drawTargets(1)[0]; stopQuestionTimer(); loadCurrentQuestion();
   } else {
-    if (!questionTimer.totalMs) return showToast('No timer in this mode', 'cyan');
+    if (!GLOBAL_MODES[gameConfig.globalMode].seconds) return showToast('No timer in this mode', 'cyan');
     if (questionTimer.running) questionTimer.endAt += 10000; else questionTimer.remainingMs += 10000;
     questionTimer.totalMs += 10000;
   }
@@ -3784,22 +3811,22 @@ evaluateTurnSuccess = function () {
   showTurnFeedback(true, 'Great Turn!', `You answered ${gameState.turnCorrectCount} of ${gameState.activeQuestions.length} correctly. Roll the dice!`);
   $('next-turn-button').disabled = true;
   const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/80 flex items-center justify-center'); const dice = el('div', 'w-32 h-32 rounded-3xl bg-white text-slate-900 text-7xl font-black flex items-center justify-center shadow-2xl'); dice.innerHTML = '<i class="fa-solid fa-dice"></i>';
-  ov.appendChild(dice); document.body.appendChild(ov);
+  ov.classList.add('vq-ovl'); ov.appendChild(dice); document.body.appendChild(ov);
   const final = base + (Math.random() < 0.5 ? 0 : 1); let n = 0;
-  const spin = setInterval(() => {
+  const spin = vq.spin = setInterval(() => {
     dice.textContent = n < 11 ? base + randInt(0, 1) : final; dice.style.transform = `rotate(${n * 40}deg)`; playSound('tick');
     if (++n > 11) { clearInterval(spin); dice.style.transform = 'rotate(0)'; dice.classList.add('feedback-pop'); }
   }, 90);
-  setTimeout(() => {
-    ov.remove(); const steps = Math.min(final, gameConfig.maxBoardPosition - p.position);
+  schedule(() => {
+    clearInterval(vq.spin); ov.remove(); const steps = Math.min(final, gameConfig.maxBoardPosition - p.position);
     $('feedback-desc').textContent = `You rolled a ${final}. Move ${steps} square(s).`;
     movePlayer(p, steps, () => afterMove(p, true));
-  }, 1900);
+  }, prefersReducedMotion() ? 600 : 1900);
 };
 
 /* ---- Smart review (per player, saved) ---- */
 recordMiss = (orig => function (q) {
-  orig(q); const f = LS('vq_fails', {}), n = curPlayer().name, w = (q.w || q.answer || '').toString().toLowerCase();
+  orig(q); const f = LS('vq_fails', {}), n = curPlayer().name, w = (q.w || (q.kind === 'word' ? q.shown : q.answer) || '').toString().toLowerCase();
   if (q.kind === 'matching') q.pairs.forEach(x => { (f[n] = f[n] || {})[x.concept.toLowerCase()] = ((f[n] || {})[x.concept.toLowerCase()] || 0) + 1; });
   else if (w) (f[n] = f[n] || {})[w] = ((f[n] || {})[w] || 0) + 1; SV('vq_fails', f);
 })(recordMiss);
@@ -3808,8 +3835,10 @@ drawTargets = (orig => function (n) {
   return out.map(q => {
     if (!ws.length || Math.random() > 0.35) return q;
     const w = ws.sort((a, b) => f[b] - f[a])[randInt(0, Math.min(2, ws.length - 1))];
-    const c = questionsDatabase.filter(x => x.kind !== 'matching' && (x.w || x.answer || '').toLowerCase() === w && x.id !== q.id);
-    return c.length ? c[randInt(0, c.length - 1)] : q;
+    const c = questionsDatabase.filter(x => x.kind !== 'matching' && (x.w || (x.kind === 'word' ? x.shown : x.answer) || '').toLowerCase() === w && x.id !== q.id && !recentIds.includes(x.id) && !out.includes(x));
+    if (!c.length) return q;
+    const pick = c[randInt(0, c.length - 1)]; recentIds.push(pick.id); if (recentIds.length > 4) recentIds.shift();
+    return pick;
   });
 })(drawTargets);
 
@@ -3819,8 +3848,10 @@ const prog = () => LS('vq_prog', { xp: 0, games: 0, wins: 0, ach: [] });
 finishQuestion = (orig => function (ok, el_, t) {
   const p = curPlayer(), b = p.lives; orig(ok, el_, t); p.best = Math.max(p.best || 0, p.streak); if (p.lives < b) p.lost = true;
 })(finishQuestion);
+saveHallOfFame = (orig => w => vq.mode === 'classic' ? orig(w) : null)(saveHallOfFame);
 triggerEnd = (orig => function (type, player) {
   clearInterval(vq.clock); orig(type, player); updEvent();
+  if (vq.mode === 'time' && type === 'win' && player && player.position < gameConfig.maxBoardPosition) { $('winner-title').textContent = `${player.name} wins on points!`; $('end-desc').textContent = `Time is up! ${player.name} leads with ${player.score} pts.`; }
   const P = prog(), win = type !== 'gameover', got = [];
   P.games++; P.xp += (player ? player.score + player.correct * 2 : 0) + (win ? 20 : 0); if (win) P.wins++;
   const add = k => { if (!P.ach.includes(k)) { P.ach.push(k); got.push(ACH[k][1]); } };
@@ -3844,13 +3875,17 @@ passTurnToNextPlayer = (orig => function () {
   updEvent();
 })(passTurnToNextPlayer);
 startGame = (orig => function () {
+  window.__vqSudden = vq.mode === 'sudden';
+  Object.values(STUDY_IMAGES).forEach(u => { new Image().src = u; }); // preload so the timer never waits for a picture
   orig(); if (!gameState.players.length) return;
   vq.turns = 0; vq.eventUntil = 0; vq.bd = null; updEvent(); POINTS.normal = 3; POINTS.matching = 6; document.body.dataset.theme = vq.theme; clearInterval(vq.clock);
   if (vq.mode === 'sudden') gameState.players.forEach(p => p.lives = 1);
+  { const mb = $('mode-badge'); if (vq.mode === 'sudden') mb.textContent = mb.textContent.replace(/\d+ lives?/, '1 life') + ' · Sudden death'; else if (vq.mode === 'time') mb.textContent += ' · Time attack'; }
   if (vq.mode === 'time') {
     let left = 180; const b = el('div', 'fixed top-3 left-1/2 -translate-x-1/2 z-[60] px-4 py-1 rounded-full bg-rose-600 text-white font-black'); b.id = 'vq-clock'; $('vq-clock')?.remove(); document.body.appendChild(b);
     vq.clock = setInterval(() => {
       b.innerHTML = `<i class="fa-solid fa-stopwatch mr-1"></i>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (vq.busy()) return; // clock waits while a modal/duel is open
       if (--left < 0) { clearInterval(vq.clock); b.remove(); if (!gameState.over) triggerEnd('win', [...alivePlayers()].sort(compareStanding)[0]); }
     }, 1000);
   }
@@ -3859,25 +3894,27 @@ startGame = (orig => function () {
 
 /* ---- Duel ---- */
 function duel() {
+  if (gameState.over) return;
   const me = curPlayer(), rivals = alivePlayers().filter(p => p !== me);
   if (!rivals.length) return showToast('Duels need 2+ players', 'cyan');
   if ((me.duels || 0) >= 2) return showToast('2 duels per game', 'cyan');
-  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/90 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-lg bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-6 space-y-4 text-center'); ov.appendChild(box); document.body.appendChild(ov);
+  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/90 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-lg bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-6 space-y-4 text-center'); ov.classList.add('vq-ovl'); ov.appendChild(box); document.body.appendChild(ov);
   const done = () => ov.remove();
   box.innerHTML = '<h3 class="text-2xl font-black text-white"><i class="fa-solid fa-hand-fist mr-2"></i>Duel! Choose a rival</h3>';
   rivals.forEach(r => { const b = el('button', 'w-full p-3 rounded-xl bg-slate-800 text-white font-bold', `${r.emoji} ${r.name}`); b.onclick = () => start(r); box.appendChild(b); });
   const x = el('button', 'text-slate-400 text-sm', 'Cancel'); x.onclick = done; box.appendChild(x);
   function start(r) {
-    me.duels = (me.duels || 0) + 1; const q = shuffle(questionsDatabase.filter(z => z.options))[0], res = [];
+    me.duels = (me.duels || 0) + 1; const q = shuffle(questionsDatabase.filter(z => z.options && z.kind !== 'image'))[0], res = [];
     const turn = (p, i) => {
-      box.innerHTML = `<h3 class="text-xl font-black text-white">${p.emoji} ${p.name}'s turn</h3><p class="text-slate-300 font-bold">${q.shown}</p>`; const t0 = Date.now();
+      box.innerHTML = `<h3 class="text-xl font-black text-white">${p.emoji} ${esc(p.name)}'s turn</h3><p class="text-slate-300 font-bold">${q.shown}</p>`; const t0 = Date.now();
       shuffle(q.options).forEach(o => { const b = el('button', 'w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold', o); b.onclick = () => { res.push({ p, ok: o === q.answer, t: Date.now() - t0 }); i ? end() : turn(r, 1); }; box.appendChild(b); });
     };
     const end = () => {
+      if (gameState.over) return done();
       const w = res.filter(z => z.ok).sort((a, b) => a.t - b.t)[0];
       if (w) { w.p.score += 4; if (window.confetti) confetti({ particleCount: 60, spread: 70 }); }
-      box.innerHTML = `<h3 class="text-2xl font-black text-white">${w ? `${w.p.emoji} ${w.p.name} wins +4 pts!` : 'Nobody got it right!'}</h3><p class="text-slate-300">Answer: ${q.answer}</p>`;
-      const c = el('button', 'px-6 py-2 rounded-xl bg-teal-400 text-slate-950 font-black', 'Continue'); c.onclick = () => { done(); refreshHud(); }; box.appendChild(c);
+      box.innerHTML = `<h3 class="text-2xl font-black text-white">${w ? `${w.p.emoji} ${esc(w.p.name)} wins +4 pts!` : 'Nobody got it right!'}</h3><p class="text-slate-300">Answer: ${q.answer}</p>`;
+      const c = el('button', 'px-6 py-2 rounded-xl bg-teal-400 text-slate-950 font-black', 'Continue'); c.onclick = () => { done(); refreshHud(); syncShopButton(); }; box.appendChild(c);
     };
     turn(me, 0);
   }
@@ -3888,13 +3925,13 @@ updateTurnHeader = (orig => function () {
 })(updateTurnHeader);
 
 /* ---- Music (Tone.js), speeds up when the timer is low ---- */
-let music = null;
+let music = null, seq = null;
 async function toggleMusic() {
   if (!window.Tone) return;
-  if (music) { Tone.Transport.stop(); music.dispose(); music = null; $('vq-mus').style.opacity = '.5'; return; }
+  if (music) { Tone.Transport.stop(); if (seq) { seq.dispose(); seq = null; } Tone.Transport.cancel(); music.dispose(); music = null; $('vq-mus').style.opacity = '.5'; return; }
   await Tone.start(); music = new Tone.PolySynth(Tone.Synth, { volume: -24, oscillator: { type: 'triangle' } }).toDestination();
   const notes = ['C4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'F4'];
-  new Tone.Sequence((t, n) => music && music.triggerAttackRelease(n, '8n', t), notes, '8n').start(0);
+  seq = new Tone.Sequence((t, n) => music && music.triggerAttackRelease(n, '8n', t), notes, '8n').start(0);
   Tone.Transport.bpm.value = 90; Tone.Transport.start(); $('vq-mus').style.opacity = '1';
 }
 updateTimerUI = (orig => function (r, s) { orig(r, s); if (music) Tone.Transport.bpm.value = s <= 8 ? 150 : 90; })(updateTimerUI);
@@ -3902,13 +3939,15 @@ updateTimerUI = (orig => function (r, s) { orig(r, s); if (music) Tone.Transport
 /* ---- Flashcards ---- */
 function flash() {
   let hardOnly = false, i = 0, back = false;
-  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/95 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-md space-y-4 text-center'); ov.appendChild(box); document.body.appendChild(ov);
+  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/95 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-md space-y-4 text-center'); ov.classList.add('vq-ovl'); ov.appendChild(box); document.body.appendChild(ov);
   const draw = () => {
     const H = LS('vq_hard', []), list = vocabList.filter(v => !hardOnly || H.includes(v.word)); box.innerHTML = '';
     if (!list.length) { box.appendChild(el('p', 'text-white font-bold', 'No hard words marked yet.')); } else {
       i = (i + list.length) % list.length; const v = list[i];
       const c = el('div', 'min-h-[12rem] p-6 rounded-3xl bg-slate-800 border-2 border-indigo-400/50 flex flex-col items-center justify-center gap-2 cursor-pointer');
       c.innerHTML = back ? `<span class="text-slate-100 font-bold">${v.meaning}</span>` : `<span class="text-xs text-indigo-300 font-black uppercase">${v.cat}</span><span class="text-3xl font-black text-white">${v.word}</span>`;
+      const fi = STUDY_IMAGES[v.word];
+      if (fi && back) { const im = el('img', 'max-h-32 rounded-xl'); im.src = fi; im.alt = v.word; im.onerror = () => im.remove(); c.appendChild(im); }
       c.onclick = () => { back = !back; draw(); }; box.append(c, el('p', 'text-xs text-slate-400', `${i + 1} / ${list.length} · tap card to flip`));
       const row = el('div', 'flex gap-2 justify-center flex-wrap');
       [['<i class="fa-solid fa-chevron-left"></i>', () => { i--; back = false; }], ['<i class="fa-solid fa-volume-high"></i>', () => speak(v.word)], [`<i class="fa-${H.includes(v.word) ? 'solid' : 'regular'} fa-star text-amber-300"></i> Hard`, () => { SV('vq_hard', H.includes(v.word) ? H.filter(x => x !== v.word) : [...H, v.word]); }], ['<i class="fa-solid fa-chevron-right"></i>', () => { i++; back = false; }]]
@@ -3940,14 +3979,14 @@ function setupUI() {
 const css = el('style'); css.textContent = `
 body[data-theme=jungle] .wood-board-container{background:linear-gradient(135deg,#14532d,#052e16)!important;border-color:#166534!important}
 body[data-theme=jungle] .wood-board-inner{background:#052e16!important}
-body[data-theme=jungle] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#166534,#052e16)!important;border-color:#22c55e!important}
+body[data-theme=jungle] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-mystery){background:linear-gradient(145deg,#166534,#052e16)!important;border-color:#22c55e!important}
 body[data-theme=space] .wood-board-container{background:linear-gradient(135deg,#1e1b4b,#020617)!important;border-color:#4c1d95!important}
 body[data-theme=space] .wood-board-inner{background:#020617!important}
-body[data-theme=space] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#312e81,#0f0a2e)!important;border-color:#a78bfa!important}
+body[data-theme=space] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-mystery){background:linear-gradient(145deg,#312e81,#0f0a2e)!important;border-color:#a78bfa!important}
 body[data-theme=city] .wood-board-container{background:linear-gradient(135deg,#334155,#0f172a)!important;border-color:#f97316!important}
 body[data-theme=city] .wood-board-inner{background:#1e293b!important}
-body[data-theme=city] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#475569,#1e293b)!important;border-color:#fb923c!important}
-@keyframes vqglow{0%,100%{box-shadow:0 0 6px #818cf8}50%{box-shadow:0 0 22px #c4b5fd}}.board-cell.cell-special{animation:vqglow 1.6s infinite}
+body[data-theme=city] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-mystery){background:linear-gradient(145deg,#475569,#1e293b)!important;border-color:#fb923c!important}
+@keyframes vqglow{0%,100%{box-shadow:0 0 6px #818cf8}50%{box-shadow:0 0 22px #c4b5fd}}.board-cell.cell-mystery{animation:vqglow 1.6s infinite}
 #game-screen.vq-event{box-shadow:inset 0 0 0 3px #fbbf24,inset 0 0 40px rgba(251,191,36,.2);border-radius:1.5rem}
 html.light{filter:invert(1) hue-rotate(180deg)}html.light .player-token,html.light canvas,html.light #vq-fab{filter:invert(1) hue-rotate(180deg)}`;
 document.head.appendChild(css);
