@@ -1,0 +1,3966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Quest - English Vocabulary Game</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome CDN para Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js para efectos de sonido sintéticos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0f19;
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0f19 75%);
+        }
+
+        /* Estilos del Tablero Físico de Madera 3D */
+        .wood-board-container {
+            background: linear-gradient(135deg, #2a1b12 0%, #1a100b 50%, #2e1d13 100%);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.9), 
+                inset 0 2px 4px rgba(255, 255, 255, 0.1),
+                inset 0 -4px 12px rgba(0, 0, 0, 0.8);
+            border: 8px solid #422919;
+            border-radius: 2rem;
+            position: relative;
+        }
+
+        .wood-board-inner {
+            background: #141c2e;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 16px 16px;
+            box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.85);
+            border: 2px solid #5a3822;
+        }
+
+        /* Squares estilo fichas 3D de tablero */
+        .board-cell {
+            position: relative;
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #334155;
+            box-shadow: 
+                0 4px 6px -1px rgba(0, 0, 0, 0.5), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .board-cell::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 2%;
+            width: 96%;
+            height: 3px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 0 0 6px 6px;
+        }
+
+        .board-cell.cell-start {
+            background: linear-gradient(145deg, #065f46 0%, #044e38 100%);
+            border-color: #10b981;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .board-cell.cell-finish {
+            background: linear-gradient(145deg, #854d0e 0%, #713f12 100%);
+            border-color: #eab308;
+            box-shadow: 0 0 20px rgba(234, 179, 8, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .board-cell.cell-special {
+            background: linear-gradient(145deg, #312e81 0%, #1e1b4b 100%);
+            border-color: #6366f1;
+        }
+
+        /* Fichas de los 4 Players */
+        .player-token {
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7));
+        }
+
+        .token-p1 {
+            background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+            border: 2px solid #99f6e4;
+            color: #042f2e;
+        }
+
+        .token-p2 {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border: 2px solid #c7d2fe;
+            color: #1e1b4b;
+        }
+
+        .token-p3 {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            border: 2px solid #ffedd5;
+            color: #431407;
+        }
+
+        .token-p4 {
+            background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+            border: 2px solid #fce7f3;
+            color: #500724;
+        }
+
+
+        @keyframes questionEnter {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes answerCorrect {
+            0%, 100% { transform: scale(1); }
+            45% { transform: scale(1.035); }
+        }
+
+        @keyframes answerIncorrect {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes tokenAdvance {
+            0% { opacity: 0.5; transform: translateY(8px) scale(0.75); }
+            65% { opacity: 1; transform: translateY(-7px) scale(1.15); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes feedbackPop {
+            0% { opacity: 0; transform: scale(0.55) rotate(-10deg); }
+            70% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        @keyframes answerOverlayIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes answerCardCorrect {
+            0% { opacity: 0; transform: translateY(28px) scale(0.72); }
+            65% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes answerCardIncorrect {
+            0% { opacity: 0; transform: scale(0.72) rotate(-3deg); }
+            55% { opacity: 1; transform: scale(1.04) rotate(2deg); }
+            75% { transform: scale(1.02) rotate(-1deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        .answer-result-overlay {
+            animation: answerOverlayIn 0.2s ease-out both;
+        }
+
+        .answer-result-card {
+            width: min(100%, 34rem);
+            max-height: min(90vh, 48rem);
+            overflow-y: auto;
+        }
+
+        .answer-result-card.result-correct {
+            border-color: rgba(16, 185, 129, 0.8);
+            box-shadow: 0 0 70px rgba(16, 185, 129, 0.2);
+            animation: answerCardCorrect 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        .answer-result-card.result-incorrect {
+            border-color: rgba(244, 63, 94, 0.8);
+            box-shadow: 0 0 70px rgba(244, 63, 94, 0.2);
+            animation: answerCardIncorrect 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        .question-card-enter {
+            animation: questionEnter 0.35s ease-out both;
+        }
+
+        .answer-correct {
+            border-color: #10b981 !important;
+            animation: answerCorrect 0.45s ease-out;
+        }
+
+        .answer-incorrect {
+            border-color: #f43f5e !important;
+            animation: answerIncorrect 0.4s ease-in-out;
+        }
+
+        .token-advance {
+            animation: tokenAdvance 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        .feedback-pop {
+            animation: feedbackPop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+
+        /* Mystery squares */
+        .board-cell.cell-mystery {
+            background: linear-gradient(145deg, #4c1d95 0%, #2e1065 100%);
+            border-color: #f59e0b;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .mystery-card {
+            background: linear-gradient(145deg, #3b0764 0%, #1e1b4b 100%);
+            box-shadow: 0 0 60px rgba(245, 158, 11, 0.2);
+            animation: cardReveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        @keyframes cardReveal {
+            0% { opacity: 0; transform: perspective(600px) rotateY(-90deg) scale(0.85); }
+            100% { opacity: 1; transform: perspective(600px) rotateY(0) scale(1); }
+        }
+
+        @keyframes questionMarkPulse {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.15); opacity: 1; }
+        }
+
+        .mystery-question { animation: questionMarkPulse 0.9s ease-in-out infinite; }
+
+        /* Question timer */
+        @keyframes timerBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .timer-blink { animation: timerBlink 0.5s ease-in-out infinite; }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .screen-shake { animation: screenShake 0.45s ease-in-out; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between selection:bg-teal-500 selection:text-slate-950">
+
+    <!-- HEADER / BARRA SUPERIOR -->
+    <header class="w-full border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()" title="Main menu">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight bg-gradient-to-r from-teal-300 via-emerald-300 to-indigo-300 bg-clip-text text-transparent">
+                        Vocabulary Quest
+                    </h1>
+                    <p class="text-xs text-slate-400 font-semibold">English Vocabulary</p>
+                </div>
+            </div>
+            
+            <div id="top-controls" class="flex items-center gap-2">
+                <button id="btn-leaderboard" onclick="openLeaderboard()" class="w-9 h-9 rounded-lg bg-slate-800 border border-amber-500/40 flex items-center justify-center text-amber-300 hover:text-amber-200 hover:bg-slate-700 transition" title="Leaderboard" aria-label="Open leaderboard">
+                    <i class="fa-solid fa-trophy"></i>
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Sound">
+                    <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+                </button>
+                <button onclick="goHome()" class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Main menu">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+                <button id="btn-reset" onclick="confirmReset()" class="hidden px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i> Restart
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+
+        <!-- 0. PANTALLA DE INICIO: ELEGIR SECCIÓN -->
+        <section id="home-screen" class="max-w-3xl mx-auto w-full space-y-8">
+            <div class="text-center space-y-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                    English Vocabulary
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-black text-white">What do you want to do today?</h2>
+                <p class="text-slate-400 text-sm">Study the words first, then test yourself in the game.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <button onclick="showReview()" class="p-6 rounded-2xl border-2 border-indigo-500/40 bg-slate-900/90 hover:bg-indigo-500/10 hover:border-indigo-400 text-left transition space-y-3 active:scale-[0.98] shadow-xl">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-white">Study</h3>
+                        <p class="text-sm text-slate-400">Read each word with its definition before you play.</p>
+                    </div>
+                    <span class="inline-block text-xs font-bold text-indigo-300"><span class="sign-count">23</span> words &rarr;</span>
+                </button>
+
+                <button onclick="showSetup()" class="p-6 rounded-2xl border-2 border-teal-500/40 bg-slate-900/90 hover:bg-teal-500/10 hover:border-teal-400 text-left transition space-y-3 active:scale-[0.98] shadow-xl">
+                    <div class="w-14 h-14 rounded-2xl bg-teal-500/20 text-teal-300 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-chess-board"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-white">Game</h3>
+                        <p class="text-sm text-slate-400">Board race for 1 to 4 players answering vocabulary questions.</p>
+                    </div>
+                    <span class="inline-block text-xs font-bold text-teal-300">Play &rarr;</span>
+                </button>
+            </div>
+        </section>
+
+
+        <!-- 0.5 PANTALLA DE REPASO: SEÑA + NOMBRE -->
+        <section id="review-screen" class="hidden space-y-6">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">Vocabulary Review</h2>
+                    <p id="review-count" class="text-slate-400 text-sm">Study each word and its definition.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                    <input id="review-search" type="search" oninput="renderReview()" placeholder="Search word..." autocomplete="off"
+                           class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border-2 border-slate-800 focus:border-teal-400 outline-none text-sm text-white placeholder-slate-500">
+                </div>
+            </div>
+
+            <div id="review-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Tarjetas por JS -->
+            </div>
+
+            <p id="review-empty" class="hidden text-center text-slate-400 py-10">No word found.</p>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                <button onclick="showHome()" class="px-6 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to menu
+                </button>
+                <button onclick="showSetup()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-teal-400 to-emerald-400 text-slate-950 font-black text-sm hover:brightness-110 transition">
+                    <i class="fa-solid fa-chess-board mr-1"></i> I'm ready, let's play!
+                </button>
+            </div>
+        </section>
+
+
+        <!-- 1. PANTALLA DE SELECCIÓN DE JUGADORES -->
+        <section id="setup-screen" class="hidden max-w-xl mx-auto w-full space-y-6">
+            <div class="text-center space-y-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                    Competitive Board Game
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-black text-white">Select Players</h2>
+                <p class="text-slate-400 text-sm">Answer vocabulary questions each turn. Choose 1 to 4 players.</p>
+            </div>
+
+            <div class="bg-slate-900/90 rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-2xl space-y-6">
+                <div class="space-y-3">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
+                        Number of Players (1 to 4)
+                    </label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <button onclick="selectPlayers(1)" id="btn-p1" class="p-4 rounded-xl border-2 border-teal-500 bg-teal-500/10 text-center transition group">
+                            <div class="w-10 h-10 rounded-xl bg-teal-500 text-slate-950 flex items-center justify-center font-bold text-lg mx-auto mb-2 shadow-md">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <div class="font-bold text-white text-sm">1 Player</div>
+                        </button>
+
+                        <button onclick="selectPlayers(2)" id="btn-p2" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 text-center transition hover:border-slate-700 group">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg mx-auto mb-2 shadow-md">
+                                <i class="fa-solid fa-user-group"></i>
+                            </div>
+                            <div class="font-bold text-white text-sm">2 Players</div>
+                        </button>
+
+                        <button onclick="selectPlayers(3)" id="btn-p3" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 text-center transition hover:border-slate-700 group">
+                            <div class="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold text-lg mx-auto mb-2 shadow-md">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div class="font-bold text-white text-sm">3 Players</div>
+                        </button>
+
+                        <button onclick="selectPlayers(4)" id="btn-p4" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 text-center transition hover:border-slate-700 group">
+                            <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center font-bold text-lg mx-auto mb-2 shadow-md">
+                                <i class="fa-solid fa-people-group"></i>
+                            </div>
+                            <div class="font-bold text-white text-sm">4 Players</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
+                        Player Names
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div id="player-name-field-1">
+                            <input id="player-name-1" type="text" maxlength="20" placeholder="Player 1"
+                                   aria-label="Player 1 name"
+                                   class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-slate-800 focus:border-teal-400 outline-none text-sm text-white placeholder-slate-500">
+                        </div>
+                        <div id="player-name-field-2" class="hidden">
+                            <input id="player-name-2" type="text" maxlength="20" placeholder="Player 2"
+                                   aria-label="Player 2 name"
+                                   class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-slate-800 focus:border-teal-400 outline-none text-sm text-white placeholder-slate-500">
+                        </div>
+                        <div id="player-name-field-3" class="hidden">
+                            <input id="player-name-3" type="text" maxlength="20" placeholder="Player 3"
+                                   aria-label="Player 3 name"
+                                   class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-slate-800 focus:border-teal-400 outline-none text-sm text-white placeholder-slate-500">
+                        </div>
+                        <div id="player-name-field-4" class="hidden">
+                            <input id="player-name-4" type="text" maxlength="20" placeholder="Player 4"
+                                   aria-label="Player 4 name"
+                                   class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-slate-800 focus:border-teal-400 outline-none text-sm text-white placeholder-slate-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
+                        Game Difficulty (required)
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" role="group" aria-label="Game difficulty">
+                        <button id="btn-mode-easy" onclick="selectGlobalMode('easy')" aria-pressed="false" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 hover:border-slate-700 text-left transition">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-emerald-400">Easy</span>
+                                <span class="text-rose-400 text-xs font-bold"><i class="fa-solid fa-heart"></i> 5</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">5 lives &middot; No time limit</p>
+                        </button>
+                        <button id="btn-mode-medium" onclick="selectGlobalMode('medium')" aria-pressed="false" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 hover:border-slate-700 text-left transition">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-400">Medium</span>
+                                <span class="text-rose-400 text-xs font-bold"><i class="fa-solid fa-heart"></i> 3</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">3 lives &middot; 30 seconds per question</p>
+                        </button>
+                        <button id="btn-mode-hardcore" onclick="selectGlobalMode('hardcore')" aria-pressed="false" class="p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 hover:border-slate-700 text-left transition">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-rose-400">Hardcore</span>
+                                <span class="text-rose-400 text-xs font-bold"><i class="fa-solid fa-heart"></i> 1</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">1 life &middot; 20 seconds per question</p>
+                        </button>
+                    </div>
+                    <p id="mode-error" class="hidden text-xs font-bold text-rose-400" role="alert">Please choose a game difficulty to start.</p>
+                </div>
+
+                <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-teal-400 via-emerald-400 to-teal-500 text-slate-950 font-black text-lg rounded-xl shadow-xl hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-chess-board"></i> Go to the Board
+                </button>
+                <button onclick="showHome()" class="w-full py-2.5 text-sm font-bold text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to menu
+                </button>
+            </div>
+        </section>
+
+
+        <!-- 2. PANTALLA PRINCIPAL: TABLERO DE JUEGO Y SELECCIÓN DE DIFICULTAD DEL TURNO -->
+        <section id="game-screen" class="hidden space-y-6">
+            
+            <!-- Barra Estado de Players -->
+            <div class="bg-slate-900/90 rounded-2xl p-4 border border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-4">
+                    <div id="player-turn-badge" class="w-12 h-12 rounded-xl token-p1 flex items-center justify-center font-black text-xl shadow-lg">
+                        P1
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 block">It's the turn of</span>
+                        <h3 id="player-turn-name" class="text-lg font-black text-white">Player 1</h3>
+                        <span id="mode-badge" class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] font-extrabold uppercase tracking-wider text-slate-300"></span>
+                    </div>
+                </div>
+
+                <!-- Posición Actual de Todos los Players (1 a 4) -->
+                <div id="players-status-bar" class="flex flex-wrap items-stretch gap-2">
+                    <!-- Dinámico por JS -->
+                </div>
+            </div>
+
+            <!-- TABLERO VISUAL DE MESA ESTILO SERPENTEANTE 3D -->
+            <div class="wood-board-container p-3 sm:p-5 shadow-2xl">
+                <div class="wood-board-inner rounded-2xl p-4 sm:p-6 space-y-4">
+                    <div class="flex justify-between items-center text-xs font-bold px-1">
+                        <span class="text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-dice-d20 text-lg"></i>
+                            <span>Vocabulary Board (Squares 0 to 20)</span>
+                        </span>
+                        <span class="text-slate-400 hidden sm:inline">Snake-shaped path</span>
+                    </div>
+                    
+                    <!-- Layout Serpenteante del Tablero (21 casillas de 0 a 20) -->
+                    <div id="board-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3.5 relative z-10">
+                        <!-- Las casillas se renderizan dinámicamente por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SELECTOR DE DIFICULTAD DINÁMICO PARA EL TURNO -->
+            <div id="turn-difficulty-panel" class="bg-slate-900/90 rounded-2xl p-6 border border-slate-800 shadow-2xl space-y-4">
+                <div id="turn-notice" class="hidden px-4 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/40 text-cyan-200 text-sm font-bold text-center" role="status"></div>
+                <div class="flex justify-end">
+                    <button onclick="openShop()" class="px-4 py-2 rounded-xl bg-amber-400/10 border-2 border-amber-500/50 text-amber-300 font-black text-xs hover:bg-amber-400/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-store"></i> Power Shop
+                        <span id="shop-points" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200">0 pts</span>
+                    </button>
+                </div>
+                <div class="text-center space-y-1">
+                    <h3 class="text-xl font-black text-white" id="turn-choice-title">Player 1, choose your difficulty for this turn</h3>
+                    <p class="text-xs text-slate-400">A higher difficulty lets you move more squares.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                    <!-- Opción Fácil -->
+                    <button onclick="chooseTurnDifficulty('easy')" class="p-5 rounded-2xl border-2 border-emerald-500/40 bg-slate-950 hover:bg-emerald-500/10 hover:border-emerald-500 text-left transition group active:scale-[0.98]">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-black text-emerald-400 text-base">Easy</span>
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold text-xs">+1 Square</span>
+                        </div>
+                        <p class="text-xs text-slate-300 font-semibold mb-1">1 Question</p>
+                        <p class="text-[11px] text-slate-400">Safe choice: keep moving without much risk.</p>
+                    </button>
+
+                    <!-- Opción Medio -->
+                    <button onclick="chooseTurnDifficulty('medium')" class="p-5 rounded-2xl border-2 border-amber-500/40 bg-slate-950 hover:bg-amber-500/10 hover:border-amber-500 text-left transition group active:scale-[0.98]">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-black text-amber-400 text-base">Medium</span>
+                            <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs">+2 Squares</span>
+                        </div>
+                        <p class="text-xs text-slate-300 font-semibold mb-1">2 questions in a row</p>
+                        <p class="text-[11px] text-slate-400">You must answer both correctly.</p>
+                    </button>
+
+                    <!-- Opción Difícil -->
+                    <button onclick="chooseTurnDifficulty('hard')" class="p-5 rounded-2xl border-2 border-rose-500/40 bg-slate-950 hover:bg-rose-500/10 hover:border-rose-500 text-left transition group active:scale-[0.98]">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-black text-rose-400 text-base">Hard</span>
+                            <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-bold text-xs">+3 Squares</span>
+                        </div>
+                        <p class="text-xs text-slate-300 font-semibold mb-1">3 questions in a row</p>
+                        <p class="text-[11px] text-slate-400">Big move! Jump 3 squares ahead.</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODAL / ÁREA DE PREGUNTAS DEL TURNO -->
+            <div id="question-panel" class="hidden bg-slate-900/95 rounded-2xl p-6 border-2 border-teal-500/40 shadow-2xl space-y-6">
+                <!-- Question timer (Medium and Hardcore only) -->
+                <div id="question-timer" class="hidden space-y-1">
+                    <div class="flex items-center justify-between text-xs font-black uppercase tracking-wider">
+                        <span class="text-slate-400"><i class="fa-solid fa-hourglass-half mr-1"></i>Time left</span>
+                        <span id="timer-seconds" class="text-lg tabular-nums text-emerald-300">30s</span>
+                    </div>
+                    <div id="timer-track" class="h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                        <div id="timer-bar" class="h-full w-full rounded-full bg-emerald-400" style="transition: width 0.1s linear;"></div>
+                    </div>
+                </div>
+                <!-- Header Pregunta -->
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <span id="question-progress-label" class="text-xs font-black text-teal-400 uppercase tracking-wider">Question 1 of 1</span>
+                    <span id="question-mode-badge" class="px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold text-xs border border-indigo-500/30">
+                        Category
+                    </span>
+                </div>
+
+                <!-- Enunciado de la Pregunta -->
+                <div class="text-center space-y-1">
+                    <h4 id="question-title" class="text-lg font-bold text-white">Choose the correct answer.</h4>
+                </div>
+
+                <!-- Display Central (Imagen Local de la Seña o Texto de la Palabra) -->
+                <div id="question-display-area" class="flex justify-center items-center py-2">
+                    <!-- Contenido dinámico -->
+                </div>
+
+                <!-- Opciones de Respuesta -->
+                <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <!-- Opciones por JS -->
+                </div>
+            </div>
+
+            <!-- FEEDBACK DEL RESULTADO DEL TURNO -->
+            <div id="turn-feedback-panel" class="hidden bg-slate-900/90 rounded-2xl p-6 border border-slate-800 text-center space-y-4 shadow-2xl">
+                <div id="feedback-icon" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl">
+                    <!-- Icono -->
+                </div>
+                <div>
+                    <h3 id="feedback-title" class="text-2xl font-black text-white">Turn Result!</h3>
+                    <p id="feedback-desc" class="text-slate-300 text-sm mt-1">Details.</p>
+                </div>
+                <button id="next-turn-button" onclick="passTurnToNextPlayer()" class="px-8 py-3 bg-teal-400 text-slate-950 font-black rounded-xl hover:bg-teal-300 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    Next Turn <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- 3. END SCREEN (WIN / LAST STANDING / GAME OVER) -->
+        <section id="win-screen" class="hidden max-w-xl mx-auto w-full text-center space-y-6 py-8">
+            <div id="end-card" class="bg-slate-900/95 rounded-3xl p-8 border-2 border-amber-500/40 shadow-2xl space-y-6">
+                <div id="winner-badge-icon" class="w-20 h-20 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 mx-auto flex items-center justify-center text-4xl shadow-xl">
+                    <i id="end-icon" class="fa-solid fa-trophy"></i>
+                </div>
+
+                <div class="space-y-2">
+                    <span id="end-eyebrow" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Race Winner!
+                    </span>
+                    <h2 id="winner-title" class="text-3xl sm:text-4xl font-black text-white">Player has won!</h2>
+                    <p id="end-desc" class="text-slate-300 text-sm">Great vocabulary skills!</p>
+                    <p id="end-record" class="hidden inline-block px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-black"></p>
+                </div>
+
+                <div class="text-left space-y-2">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-400">Final Podium</h3>
+                    <div id="final-podium" class="flex items-end justify-center gap-2 pt-2"></div>
+                    <ol id="final-scoreboard" class="space-y-2"></ol>
+                    <div id="end-missed" class="hidden space-y-2"></div>
+                </div>
+
+                <button onclick="showSetup()" class="w-full py-4 bg-gradient-to-r from-teal-400 to-emerald-400 text-slate-950 font-black rounded-xl shadow-lg hover:brightness-110 transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> Play Again
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="showReview()" class="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs hover:bg-slate-700 transition">
+                        <i class="fa-solid fa-book-open mr-1"></i> Study words
+                    </button>
+                    <button onclick="showHome()" class="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs hover:bg-slate-700 transition">
+                        <i class="fa-solid fa-house mr-1"></i> Main menu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full border-t border-slate-900 bg-slate-950/60 py-6 px-4 mt-6">
+        <div class="max-w-6xl mx-auto text-center space-y-3">
+            <p class="text-xs font-extrabold uppercase tracking-widest text-slate-500">
+                <i class="fa-solid fa-book-open text-teal-400 mr-1"></i> Developed by
+            </p>
+            <ul class="flex flex-wrap justify-center gap-2">
+                <li class="px-4 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-sm font-bold">Adriano Aragón</li>
+               <li class="px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-bold">Laura Arteta</li>
+                <li class="px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-sm font-bold">Valery Ruiz</li>
+                <li class="px-4 py-1.5 rounded-full bg-pink-500/10 border border-pink-500/30 text-pink-300 text-sm font-bold">Santiago Perez</li>
+            </ul>
+            <p class="text-xs text-slate-500">English Vocabulary Practice &bull; Interactive Board Game</p>
+        </div>
+    </footer>
+
+    <!-- FEEDBACK AMPLIADO DE RESPUESTA -->
+    <div id="answer-result-overlay" class="hidden answer-result-overlay fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[60] flex items-center justify-center p-5"
+         role="status" aria-live="assertive" aria-hidden="true">
+        <div id="answer-result-card" class="answer-result-card bg-slate-900 border-2 rounded-3xl p-7 sm:p-10 text-center shadow-2xl">
+            <div id="answer-result-icon" class="w-24 h-24 rounded-3xl mx-auto flex items-center justify-center text-6xl mb-5">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <span id="answer-result-label" class="text-xs font-black uppercase tracking-[0.25em]">Answer result</span>
+            <h2 id="answer-result-title" class="text-4xl sm:text-5xl font-black text-white mt-2">Correct!</h2>
+            <p id="answer-result-message" class="text-slate-300 text-lg mt-3">Great work!</p>
+            <p id="answer-result-extra" class="mt-2 text-lg font-black"></p>
+            <div id="answer-result-details" class="hidden mt-6 p-5 rounded-2xl bg-slate-950/70 border border-slate-700 text-left">
+                <p id="answer-result-detail-label" class="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Correct answer</p>
+                <p id="answer-result-answer" class="text-xl font-extrabold text-emerald-300"></p>
+                <ul id="answer-result-pairs" class="hidden space-y-2 text-sm text-slate-200"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- POWER SHOP MODAL -->
+    <div id="shop-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+        <div class="bg-slate-900 border-2 border-amber-500/40 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="shop-title" class="text-xl font-black text-white flex items-center gap-2"><i class="fa-solid fa-store text-amber-400"></i> Power Shop</h3>
+                    <p id="shop-subtitle" class="text-xs font-bold text-amber-300 mt-1"></p>
+                </div>
+                <button onclick="closeShop()" aria-label="Close shop" class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="shop-body" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- MYSTERY CARD MODAL -->
+    <div id="mystery-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[75] flex items-center justify-center p-5" role="dialog" aria-modal="true" aria-label="Mystery card">
+        <div class="w-full max-w-sm text-center space-y-5">
+            <div id="mystery-card" class="mystery-card rounded-3xl border-2 border-amber-400/70 p-8 space-y-4">
+                <div id="mystery-back" class="space-y-3">
+                    <div class="mystery-question text-7xl text-amber-300"><i class="fa-solid fa-circle-question"></i></div>
+                    <p class="text-xs font-black uppercase tracking-[0.25em] text-amber-200">Mystery Square!</p>
+                    <p class="text-sm text-slate-300">Revealing your card...</p>
+                </div>
+                <div id="mystery-front" class="hidden space-y-3">
+                    <div id="mystery-icon" class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center text-4xl"></div>
+                    <span class="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200 block">Mystery Card</span>
+                    <h3 id="mystery-title" class="text-3xl font-black text-white"></h3>
+                    <p id="mystery-text" class="text-slate-200 text-base"></p>
+                </div>
+            </div>
+            <button id="mystery-continue" onclick="closeMysteryCard()" disabled class="w-full py-3 bg-amber-400 text-slate-950 font-black rounded-xl hover:bg-amber-300 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
+                Continue <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- LEADERBOARD / HALL OF FAME MODAL -->
+    <div id="leaderboard-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+        <div class="bg-slate-900 border-2 border-amber-500/40 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="lb-title" class="text-xl font-black text-white flex items-center gap-2"><i class="fa-solid fa-trophy text-amber-400"></i> Hall of Fame</h3>
+                    <p class="text-xs text-slate-400 mt-1">Top 10 winners by game difficulty</p>
+                </div>
+                <button onclick="closeLeaderboard()" aria-label="Close leaderboard" class="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="lb-tabs" class="grid grid-cols-3 gap-2" role="tablist"></div>
+            <ol id="lb-list" class="space-y-2"></ol>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+    <!-- RESTART CONFIRMATION MODAL -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <h4 class="text-lg font-bold text-white">Restart the game?</h4>
+            <p class="text-xs text-slate-400">You will lose your progress and go back to the main menu.</p>
+            <div class="flex gap-3">
+                <button onclick="hideResetModal()" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700">Cancel</button>
+                <button onclick="confirmResetAction()" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-500">Restart</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        /* ==========================================================================
+           QUESTION DATABASE (all questions are based only on the Study vocabulary)
+           ========================================================================== */
+
+        const questionsDatabase = [
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Having skills or knowledge because you have done something often",
+        "options": [
+            "Intimidating",
+            "Experienced",
+            "Laid-back",
+            "Challenging"
+        ],
+        "answer": "Experienced",
+        "id": 1
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Making you feel worried or frightened",
+        "options": [
+            "Supportive",
+            "Confident",
+            "Intimidating",
+            "Experienced"
+        ],
+        "answer": "Intimidating",
+        "id": 2
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Relaxed and not seeming to worry about anything",
+        "options": [
+            "Laid-back",
+            "Challenging",
+            "Confident",
+            "Intimidating"
+        ],
+        "answer": "Laid-back",
+        "id": 3
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Giving help or encouragement",
+        "options": [
+            "Experienced",
+            "Laid-back",
+            "Supportive",
+            "Challenging"
+        ],
+        "answer": "Supportive",
+        "id": 4
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Sure that you can do something well",
+        "options": [
+            "Intimidating",
+            "Confident",
+            "Supportive",
+            "Laid-back"
+        ],
+        "answer": "Confident",
+        "id": 5
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "def",
+        "shown": "Difficult in an interesting way",
+        "options": [
+            "Challenging",
+            "Experienced",
+            "Confident",
+            "Supportive"
+        ],
+        "answer": "Challenging",
+        "id": 6
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To talk with someone to make sure that everything is okay",
+        "options": [
+            "Run out of",
+            "Check in with",
+            "Back up",
+            "Go over"
+        ],
+        "answer": "Check in with",
+        "id": 7
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To use all of something so that there is none left",
+        "options": [
+            "Run out of",
+            "Figure out",
+            "Get on",
+            "Put together"
+        ],
+        "answer": "Run out of",
+        "id": 8
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To connect to an online network to use a cell phone or computer",
+        "options": [
+            "Go through",
+            "Back up",
+            "Get on",
+            "Check in with"
+        ],
+        "answer": "Get on",
+        "id": 9
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To review something",
+        "options": [
+            "Go over",
+            "Run out of",
+            "Put together",
+            "Figure out"
+        ],
+        "answer": "Go over",
+        "id": 10
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To look at or read something carefully",
+        "options": [
+            "Back up",
+            "Go through",
+            "Get on",
+            "Check in with"
+        ],
+        "answer": "Go through",
+        "id": 11
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To make a copy of information on a computer",
+        "options": [
+            "Figure out",
+            "Go over",
+            "Back up",
+            "Run out of"
+        ],
+        "answer": "Back up",
+        "id": 12
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To prepare or produce something by collecting information, ideas, etc.",
+        "options": [
+            "Put together",
+            "Go through",
+            "Get on",
+            "Check in with"
+        ],
+        "answer": "Put together",
+        "id": 13
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "def",
+        "shown": "To understand someone or something after thinking about him, her, or it",
+        "options": [
+            "Back up",
+            "Figure out",
+            "Go over",
+            "Run out of"
+        ],
+        "answer": "Figure out",
+        "id": 14
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Move up or down on a screen or web page",
+        "options": [
+            "Scroll",
+            "Paste",
+            "Delete",
+            "Install"
+        ],
+        "answer": "Scroll",
+        "id": 15
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Send an email you received to another person",
+        "options": [
+            "Download",
+            "Forward",
+            "Browse",
+            "Attach"
+        ],
+        "answer": "Forward",
+        "id": 16
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Remove or erase a file, message, or text",
+        "options": [
+            "Upload",
+            "Click",
+            "Delete",
+            "Access"
+        ],
+        "answer": "Delete",
+        "id": 17
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Transfer a file or data from the internet to your device",
+        "options": [
+            "Download",
+            "Paste",
+            "Scroll",
+            "Forward"
+        ],
+        "answer": "Download",
+        "id": 18
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Transfer a file or data from your device to the internet",
+        "options": [
+            "Delete",
+            "Upload",
+            "Click",
+            "Browse"
+        ],
+        "answer": "Upload",
+        "id": 19
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Insert text or a file that you copied earlier",
+        "options": [
+            "Attach",
+            "Access",
+            "Paste",
+            "Install"
+        ],
+        "answer": "Paste",
+        "id": 20
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Add a file, like a photo or document, to an email",
+        "options": [
+            "Attach",
+            "Scroll",
+            "Download",
+            "Forward"
+        ],
+        "answer": "Attach",
+        "id": 21
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "def",
+        "shown": "Look around websites on the internet without a specific goal",
+        "options": [
+            "Delete",
+            "Paste",
+            "Browse",
+            "Upload"
+        ],
+        "answer": "Browse",
+        "id": 22
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "download",
+        "options": [
+            "To upload a file",
+            "To save a file from the internet",
+            "To delete a file"
+        ],
+        "answer": "To save a file from the internet",
+        "id": 23
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "supportive",
+        "options": [
+            "Giving help and encouragement",
+            "Making someone feel nervous",
+            "Being difficult to understand"
+        ],
+        "answer": "Giving help and encouragement",
+        "id": 24
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "delete",
+        "options": [
+            "To copy information",
+            "To open a document",
+            "To remove something"
+        ],
+        "answer": "To remove something",
+        "id": 25
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "check in with",
+        "options": [
+            "To talk with someone to make sure everything is okay",
+            "To turn off a computer",
+            "To erase information"
+        ],
+        "answer": "To talk with someone to make sure everything is okay",
+        "id": 26
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "confident",
+        "options": [
+            "Feeling afraid",
+            "Feeling sure about yourself",
+            "Feeling bored"
+        ],
+        "answer": "Feeling sure about yourself",
+        "id": 27
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "run out of",
+        "options": [
+            "To have no more of something",
+            "To organize something",
+            "To look at something carefully"
+        ],
+        "answer": "To have no more of something",
+        "id": 28
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "figure out",
+        "options": [
+            "To send a message",
+            "To understand or find a solution",
+            "To download a document"
+        ],
+        "answer": "To understand or find a solution",
+        "id": 29
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "intimidating",
+        "options": [
+            "Making someone feel relaxed",
+            "Giving someone encouragement",
+            "Making someone feel nervous or afraid"
+        ],
+        "answer": "Making someone feel nervous or afraid",
+        "id": 30
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "back up",
+        "options": [
+            "To make a copy of information",
+            "To delete a document",
+            "To browse the internet"
+        ],
+        "answer": "To make a copy of information",
+        "id": 31
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "put together",
+        "options": [
+            "To disconnect a device",
+            "To prepare or assemble something",
+            "To search for information"
+        ],
+        "answer": "To prepare or assemble something",
+        "id": 32
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "An employee stays calm and relaxed even when the team is under pressure. Which word best describes this person?",
+        "options": [
+            "Laid-back",
+            "Intimidating",
+            "Experienced",
+            "Challenging"
+        ],
+        "answer": "Laid-back",
+        "id": 33
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "A coworker offers to help you finish a difficult task and encourages you not to give up. Which word best describes this coworker?",
+        "options": [
+            "Supportive",
+            "Intimidating",
+            "Confident",
+            "Experienced"
+        ],
+        "answer": "Supportive",
+        "id": 34
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "A student accepts a difficult project that requires several new skills, but finds the challenge interesting. Which word best describes the project?",
+        "options": [
+            "Challenging",
+            "Laid-back",
+            "Intimidating",
+            "Experienced"
+        ],
+        "answer": "Challenging",
+        "id": 35
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "A teammate asks another teammate how they are doing and whether they need help with a task. Which phrasal verb describes this action?",
+        "options": [
+            "Check in with",
+            "Run out of",
+            "Go over",
+            "Put together"
+        ],
+        "answer": "Check in with",
+        "id": 36
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "Before a presentation, Maya has only a few minutes left and uses the final sheets of paper. There is no paper left. Which phrasal verb describes this situation?",
+        "options": [
+            "Run out of",
+            "Back up",
+            "Figure out",
+            "Get on"
+        ],
+        "answer": "Run out of",
+        "id": 37
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "A team reviews a report again to make sure there are no mistakes. Which phrasal verb should they use?",
+        "options": [
+            "Go through",
+            "Download",
+            "Put together",
+            "Check in with"
+        ],
+        "answer": "Go through",
+        "id": 38
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "Daniel makes an extra copy of important files so he can recover them if the originals are lost. Which phrasal verb describes what he does?",
+        "options": [
+            "Back up",
+            "Upload",
+            "Browse",
+            "Delete"
+        ],
+        "answer": "Back up",
+        "id": 39
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "A student saves a PDF from a website onto a laptop. Which technology verb describes this action?",
+        "options": [
+            "Download",
+            "Upload",
+            "Attach",
+            "Paste"
+        ],
+        "answer": "Download",
+        "id": 40
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Luis copies a paragraph and places it into a new document. Which technology verb describes this action?",
+        "options": [
+            "Paste",
+            "Scroll",
+            "Delete",
+            "Browse"
+        ],
+        "answer": "Paste",
+        "id": 41
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Someone visits several websites without looking for any particular information. Which technology verb describes this behavior?",
+        "options": [
+            "Browse",
+            "Download",
+            "Install",
+            "Attach"
+        ],
+        "answer": "Browse",
+        "id": 42
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "matching",
+        "shown": "Match each definition with the correct word.",
+        "pairs": [
+            {
+                "concept": "Experienced",
+                "meaning": "Having skills or knowledge because you have done something often."
+            },
+            {
+                "concept": "Supportive",
+                "meaning": "Giving help or encouragement."
+            },
+            {
+                "concept": "Confident",
+                "meaning": "Sure that you can do something well."
+            },
+            {
+                "concept": "Laid-back",
+                "meaning": "Relaxed and not seeming to worry about anything."
+            }
+        ],
+        "id": 43
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "matching",
+        "shown": "Match each action with the correct technology verb.",
+        "pairs": [
+            {
+                "concept": "Download",
+                "meaning": "Transfer a file from the internet to your device."
+            },
+            {
+                "concept": "Upload",
+                "meaning": "Transfer a file from your device to the internet."
+            },
+            {
+                "concept": "Attach",
+                "meaning": "Add a file to an email."
+            },
+            {
+                "concept": "Delete",
+                "meaning": "Remove or erase a file, message, or text."
+            }
+        ],
+        "id": 44
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "matching",
+        "shown": "Match each meaning with the correct phrasal verb.",
+        "pairs": [
+            {
+                "concept": "Check in with",
+                "meaning": "Talk with someone to make sure everything is okay."
+            },
+            {
+                "concept": "Run out of",
+                "meaning": "Use all of something so none is left."
+            },
+            {
+                "concept": "Get on",
+                "meaning": "Connect to an online network using a phone or computer."
+            },
+            {
+                "concept": "Go over",
+                "meaning": "Review something."
+            }
+        ],
+        "id": 45
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "matching",
+        "shown": "Match each meaning with the correct phrasal verb.",
+        "pairs": [
+            {
+                "concept": "Go through",
+                "meaning": "Look at or read something carefully."
+            },
+            {
+                "concept": "Back up",
+                "meaning": "Make a copy of information on a computer."
+            },
+            {
+                "concept": "Put together",
+                "meaning": "Prepare or produce something by collecting information or ideas."
+            },
+            {
+                "concept": "Figure out",
+                "meaning": "Understand something after thinking about it."
+            }
+        ],
+        "id": 46
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "matching",
+        "shown": "Match each action with the correct technology verb.",
+        "pairs": [
+            {
+                "concept": "Scroll",
+                "meaning": "Move up or down on a screen or web page."
+            },
+            {
+                "concept": "Forward",
+                "meaning": "Send an email you received to another person."
+            },
+            {
+                "concept": "Paste",
+                "meaning": "Insert text or a file that you copied earlier."
+            },
+            {
+                "concept": "Browse",
+                "meaning": "Look around websites without a specific goal."
+            }
+        ],
+        "id": 47
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "matching",
+        "shown": "Match each description with the correct word.",
+        "pairs": [
+            {
+                "concept": "Experienced",
+                "meaning": "Having skills or knowledge because you have done something often."
+            },
+            {
+                "concept": "Intimidating",
+                "meaning": "Making you feel worried or frightened."
+            },
+            {
+                "concept": "Laid-back",
+                "meaning": "Relaxed and not seeming to worry about anything."
+            },
+            {
+                "concept": "Supportive",
+                "meaning": "Giving help or encouragement."
+            },
+            {
+                "concept": "Confident",
+                "meaning": "Sure that you can do something well."
+            },
+            {
+                "concept": "Challenging",
+                "meaning": "Difficult in an interesting way."
+            }
+        ],
+        "id": 48
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the phrasal verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Go over",
+                "meaning": "Before a meeting, Priya quickly reviews her notes one more time."
+            },
+            {
+                "concept": "Go through",
+                "meaning": "The team reads every page of a long report carefully to find mistakes."
+            },
+            {
+                "concept": "Check in with",
+                "meaning": "A manager contacts a coworker to ask how the project is going."
+            },
+            {
+                "concept": "Back up",
+                "meaning": "Before updating a computer, Lee makes a safety copy of the files."
+            }
+        ],
+        "id": 49
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the phrasal verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Put together",
+                "meaning": "The students collect their research and make it into a presentation."
+            },
+            {
+                "concept": "Run out of",
+                "meaning": "The printer has used all its paper, so there is none left."
+            },
+            {
+                "concept": "Get on",
+                "meaning": "Mina connects her laptop to the internet before class."
+            },
+            {
+                "concept": "Figure out",
+                "meaning": "After trying a few ideas, Omar solves the difficult puzzle."
+            }
+        ],
+        "id": 50
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the technology verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Scroll",
+                "meaning": "Jules moves down a web page to read the next section."
+            },
+            {
+                "concept": "Forward",
+                "meaning": "Nora sends an email she received to her project partner."
+            },
+            {
+                "concept": "Attach",
+                "meaning": "Before sending an email, Sam adds a photo to the message."
+            },
+            {
+                "concept": "Upload",
+                "meaning": "A student transfers a finished assignment from a laptop to a website."
+            }
+        ],
+        "id": 51
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the technology verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Download",
+                "meaning": "A traveler saves a map from a website onto a phone."
+            },
+            {
+                "concept": "Delete",
+                "meaning": "After checking the inbox, Alex removes an unwanted message."
+            },
+            {
+                "concept": "Paste",
+                "meaning": "After copying a sentence, Mei inserts it into her document."
+            },
+            {
+                "concept": "Browse",
+                "meaning": "On a break, Chris looks through different websites without searching for anything specific."
+            }
+        ],
+        "id": 52
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "matching",
+        "shown": "Match each workplace situation with the best describing word.",
+        "pairs": [
+            {
+                "concept": "Confident",
+                "meaning": "Rosa trusts her ability to give the presentation successfully."
+            },
+            {
+                "concept": "Experienced",
+                "meaning": "After many years in the role, Devon knows how to handle these tasks."
+            },
+            {
+                "concept": "Supportive",
+                "meaning": "When a teammate struggles, Kim offers help and encouragement."
+            }
+        ],
+        "id": 53
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "matching",
+        "shown": "Match each workplace situation with the best describing word.",
+        "pairs": [
+            {
+                "concept": "Intimidating",
+                "meaning": "The strict interview panel makes Jordan feel nervous."
+            },
+            {
+                "concept": "Laid-back",
+                "meaning": "Even when plans change, Taylor stays relaxed and unworried."
+            },
+            {
+                "concept": "Challenging",
+                "meaning": "The assignment is difficult, but solving it is interesting."
+            }
+        ],
+        "id": 54
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "experienced",
+        "options": [
+            "Having knowledge from doing something many times",
+            "Feeling nervous about a new task",
+            "Giving help and support"
+        ],
+        "answer": "Having knowledge from doing something many times",
+        "id": 55
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "laid-back",
+        "options": [
+            "Relaxed and calm about things",
+            "Strict and very serious",
+            "Difficult in an interesting way"
+        ],
+        "answer": "Relaxed and calm about things",
+        "id": 56
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "word",
+        "shown": "challenging",
+        "options": [
+            "Difficult in an interesting way",
+            "Relaxed and calm about things",
+            "Having skills from practice"
+        ],
+        "answer": "Difficult in an interesting way",
+        "id": 57
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "get on",
+        "options": [
+            "To connect to an online network",
+            "To review something",
+            "To use all of something"
+        ],
+        "answer": "To connect to an online network",
+        "id": 58
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "go over",
+        "options": [
+            "To review something",
+            "To prepare something by collecting ideas",
+            "To make a copy of information"
+        ],
+        "answer": "To review something",
+        "id": 59
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "word",
+        "shown": "go through",
+        "options": [
+            "To look at or read something carefully",
+            "To connect to a network",
+            "To use all of something"
+        ],
+        "answer": "To look at or read something carefully",
+        "id": 60
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "scroll",
+        "options": [
+            "To move up or down on a screen",
+            "To send an email to someone else",
+            "To erase a file"
+        ],
+        "answer": "To move up or down on a screen",
+        "id": 61
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "forward",
+        "options": [
+            "To send a received email to another person",
+            "To add a file to an email",
+            "To copy some text"
+        ],
+        "answer": "To send a received email to another person",
+        "id": 62
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "upload",
+        "options": [
+            "To transfer a file from your device to the internet",
+            "To transfer a file from the internet to your device",
+            "To insert text you copied"
+        ],
+        "answer": "To transfer a file from your device to the internet",
+        "id": 63
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "paste",
+        "options": [
+            "To insert text you copied earlier",
+            "To remove a file",
+            "To look around websites"
+        ],
+        "answer": "To insert text you copied earlier",
+        "id": 64
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "attach",
+        "options": [
+            "To add a file to an email",
+            "To send an email you received",
+            "To move down a page"
+        ],
+        "answer": "To add a file to an email",
+        "id": 65
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "word",
+        "shown": "browse",
+        "options": [
+            "To look around websites without a specific goal",
+            "To transfer a file to the internet",
+            "To remove a message"
+        ],
+        "answer": "To look around websites without a specific goal",
+        "id": 66
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "Carla has managed hospital schedules for fifteen years, so she solves problems quickly. Which word describes her?",
+        "options": [
+            "Experienced",
+            "Laid-back",
+            "Intimidating",
+            "Challenging"
+        ],
+        "answer": "Experienced",
+        "id": 67
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "The new manager speaks in a harsh voice, and everyone feels nervous around him. Which word fits him?",
+        "options": [
+            "Intimidating",
+            "Supportive",
+            "Laid-back",
+            "Confident"
+        ],
+        "answer": "Intimidating",
+        "id": 68
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "scenario",
+        "shown": "Before her interview, Ana feels sure that she can answer every question well. Which word describes her?",
+        "options": [
+            "Confident",
+            "Intimidating",
+            "Supportive",
+            "Challenging"
+        ],
+        "answer": "Confident",
+        "id": 69
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "At the airport, Leo connects his phone to the Wi-Fi network so he can use the internet. Which phrasal verb fits?",
+        "options": [
+            "Get on",
+            "Run out of",
+            "Check in with",
+            "Figure out"
+        ],
+        "answer": "Get on",
+        "id": 70
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "Before the exam, Sofia looks at her notes one more time to review them. Which phrasal verb fits?",
+        "options": [
+            "Go over",
+            "Run out of",
+            "Put together",
+            "Get on"
+        ],
+        "answer": "Go over",
+        "id": 71
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "The team collects photos, charts, and ideas and prepares the final report. Which phrasal verb fits?",
+        "options": [
+            "Put together",
+            "Check in with",
+            "Run out of",
+            "Back up"
+        ],
+        "answer": "Put together",
+        "id": 72
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "scenario",
+        "shown": "After thinking about the problem for an hour, Marco finally understands how to solve it. Which phrasal verb fits?",
+        "options": [
+            "Figure out",
+            "Get on",
+            "Check in with",
+            "Back up"
+        ],
+        "answer": "Figure out",
+        "id": 73
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Elena moves down the page with her mouse to read the rest of the article. Which technology verb fits?",
+        "options": [
+            "Scroll",
+            "Paste",
+            "Attach",
+            "Delete"
+        ],
+        "answer": "Scroll",
+        "id": 74
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Tom receives an email from his boss and sends it to a coworker. Which technology verb fits?",
+        "options": [
+            "Forward",
+            "Upload",
+            "Paste",
+            "Delete"
+        ],
+        "answer": "Forward",
+        "id": 75
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Nina removes old photos she does not need from her phone. Which technology verb fits?",
+        "options": [
+            "Delete",
+            "Upload",
+            "Paste",
+            "Scroll"
+        ],
+        "answer": "Delete",
+        "id": 76
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "A teacher transfers a video from her computer to the school website. Which technology verb fits?",
+        "options": [
+            "Upload",
+            "Download",
+            "Forward",
+            "Scroll"
+        ],
+        "answer": "Upload",
+        "id": 77
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "scenario",
+        "shown": "Kai adds a PDF to an email before sending it. Which technology verb fits?",
+        "options": [
+            "Attach",
+            "Delete",
+            "Browse",
+            "Scroll"
+        ],
+        "answer": "Attach",
+        "id": 78
+    },
+    {
+        "cat": "Work & Co-workers",
+        "kind": "matching",
+        "shown": "Match each situation with the best describing word.",
+        "pairs": [
+            {
+                "concept": "Experienced",
+                "meaning": "An engineer who has repaired this machine hundreds of times fixes it quickly."
+            },
+            {
+                "concept": "Intimidating",
+                "meaning": "A loud boss stands over the team, and everyone is afraid to speak."
+            },
+            {
+                "concept": "Laid-back",
+                "meaning": "Even after missing the deadline, Sam shrugs and stays calm."
+            },
+            {
+                "concept": "Supportive",
+                "meaning": "A mentor listens to a new employee and gives encouragement."
+            }
+        ],
+        "id": 79
+    },
+    {
+        "cat": "Phrasal Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the phrasal verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Go over",
+                "meaning": "Before class, Ben reviews yesterday's lesson one more time."
+            },
+            {
+                "concept": "Put together",
+                "meaning": "Ruth gathers ideas and information and prepares a short speech."
+            },
+            {
+                "concept": "Get on",
+                "meaning": "In the cafe, Ivy connects her tablet to the Wi-Fi."
+            },
+            {
+                "concept": "Check in with",
+                "meaning": "The coach asks a player if everything is okay after practice."
+            }
+        ],
+        "id": 80
+    },
+    {
+        "cat": "Technology Verbs",
+        "kind": "matching",
+        "shown": "Match each situation with the technology verb that describes it.",
+        "pairs": [
+            {
+                "concept": "Scroll",
+                "meaning": "Dana moves up a long page to find the first paragraph."
+            },
+            {
+                "concept": "Attach",
+                "meaning": "Before sending the email, Luca adds his resume to it."
+            },
+            {
+                "concept": "Download",
+                "meaning": "Mira transfers a song from a website to her phone."
+            },
+            {
+                "concept": "Upload",
+                "meaning": "Sam transfers a photo from his phone to a social media site."
+            }
+        ],
+        "id": 81
+    }
+];
+
+        const vocabList = [
+    {
+        "word": "Experienced",
+        "meaning": "Having skills or knowledge because you have done something often.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Intimidating",
+        "meaning": "Making you feel worried or frightened.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Laid-back",
+        "meaning": "Relaxed and not seeming to worry about anything.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Supportive",
+        "meaning": "Giving help or encouragement.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Confident",
+        "meaning": "Sure that you can do something well.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Challenging",
+        "meaning": "Difficult in an interesting way.",
+        "cat": "Work & Co-workers"
+    },
+    {
+        "word": "Check in with",
+        "meaning": "To talk with someone to make sure that everything is okay.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Run out of",
+        "meaning": "To use all of something so that there is none left.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Get on",
+        "meaning": "To connect to an online network to use a cell phone or computer.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Go over",
+        "meaning": "To review something.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Go through",
+        "meaning": "To look at or read something carefully.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Back up",
+        "meaning": "To make a copy of information on a computer.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Put together",
+        "meaning": "To prepare or produce something by collecting information, ideas, etc.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Figure out",
+        "meaning": "To understand someone or something after thinking about him, her, or it.",
+        "cat": "Phrasal Verbs"
+    },
+    {
+        "word": "Scroll",
+        "meaning": "Move up or down on a screen or web page.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Forward",
+        "meaning": "Send an email you received to another person.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Delete",
+        "meaning": "Remove or erase a file, message, or text.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Download",
+        "meaning": "Transfer a file or data from the internet to your device.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Upload",
+        "meaning": "Transfer a file or data from your device to the internet.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Paste",
+        "meaning": "Insert text or a file that you copied earlier.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Attach",
+        "meaning": "Add a file, like a photo or document, to an email.",
+        "cat": "Technology Verbs"
+    },
+    {
+        "word": "Browse",
+        "meaning": "Look around websites on the internet without a specific goal.",
+        "cat": "Technology Verbs"
+    }
+];
+
+        /* ==========================================================================
+           CONFIGURATION
+           ========================================================================== */
+
+        const playerProfiles = [
+            { id: 1, name: "Player 1", tokenClass: "token-p1", emoji: "🦊", textClass: "text-teal-400", bgClass: "bg-teal-500" },
+            { id: 2, name: "Player 2", tokenClass: "token-p2", emoji: "🐼", textClass: "text-indigo-400", bgClass: "bg-indigo-500" },
+            { id: 3, name: "Player 3", tokenClass: "token-p3", emoji: "🦁", textClass: "text-orange-400", bgClass: "bg-orange-500" },
+            { id: 4, name: "Player 4", tokenClass: "token-p4", emoji: "🐸", textClass: "text-pink-400", bgClass: "bg-pink-500" }
+        ];
+
+        // Global game difficulty (chosen once, in the setup screen)
+        const GLOBAL_MODES = {
+            easy:     { label: 'Easy',     maxLives: 5, seconds: 0 },
+            medium:   { label: 'Medium',   maxLives: 3, seconds: 30 },
+            hardcore: { label: 'Hardcore', maxLives: 1, seconds: 20 }
+        };
+
+        // Per-turn difficulty (chosen every turn)
+        const TURN_MODES = {
+            easy:   { questions: 1, steps: 1, label: 'EASY' },
+            medium: { questions: 2, steps: 2, label: 'MEDIUM' },
+            hard:   { questions: 3, steps: 3, label: 'HARD' }
+        };
+
+        const POINTS = { normal: 3, matching: 6 };
+        const MYSTERY_COUNT = 4;
+
+        const SHOP_ITEMS = [
+            { id: 'shield', name: 'Shield', cost: 8, icon: 'fa-shield-halved', iconBox: 'bg-sky-500/20 text-sky-300',
+              desc: 'Blocks the next lost life (wrong answer or time out). Only 1 active at a time.' },
+            { id: 'life', name: 'Extra Life', cost: 10, icon: 'fa-heart', iconBox: 'bg-rose-500/20 text-rose-300',
+              desc: 'Recover +1 life (up to the maximum of this difficulty).' },
+            { id: 'freeze', name: 'Skip Rival', cost: 12, icon: 'fa-snowflake', iconBox: 'bg-cyan-500/20 text-cyan-300', needsRival: true,
+              desc: 'A rival loses their next turn.' },
+            { id: 'push', name: 'Push Back', cost: 14, icon: 'fa-backward', iconBox: 'bg-orange-500/20 text-orange-300', needsRival: true,
+              desc: 'Send a rival back 1 square (they must be past square 0).' },
+            { id: 'extra', name: 'Extra Turn', cost: 16, icon: 'fa-forward-fast', iconBox: 'bg-emerald-500/20 text-emerald-300',
+              desc: 'Play another turn right after this one.' }
+        ];
+
+        let gameConfig = {
+            numPlayers: 1,
+            maxBoardPosition: 20,
+            globalMode: null
+        };
+
+        let gameState = {
+            players: [],
+            currentPlayerIndex: 0,
+            selectedTurnDifficulty: 'easy',
+            activeQuestions: [],
+            currentQuestionIdx: 0,
+            turnCorrectCount: 0,
+            answerLocked: false,
+            mysterySquares: [],
+            pendingCard: null,
+            notice: null,
+            over: false
+        };
+
+        let soundEnabled = true;
+
+        /* ==========================================================================
+           SMALL HELPERS
+           ========================================================================== */
+
+        const $ = id => document.getElementById(id);
+        const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+        const curPlayer = () => gameState.players[gameState.currentPlayerIndex];
+        const alivePlayers = () => gameState.players.filter(p => !p.eliminated);
+        const maxLives = () => GLOBAL_MODES[gameConfig.globalMode].maxLives;
+
+        function el(tag, cls, text) {
+            const node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function icon(cls) {
+            const i = document.createElement('i');
+            i.className = cls;
+            return i;
+        }
+
+        /* ==========================================================================
+           TIMER REGISTRY (every timeout/interval is tracked so Restart can clear it)
+           ========================================================================== */
+
+        let sessionId = 0;
+        const activeTimeouts = new Set();
+        const questionTimer = { interval: null, endAt: 0, remainingMs: 0, totalMs: 0, running: false, paused: false, lastShown: null };
+        let toastTimeout = null;
+
+        function schedule(fn, ms) {
+            const sid = sessionId;
+            const id = setTimeout(() => {
+                activeTimeouts.delete(id);
+                if (sid !== sessionId) return; // stale callback from an old game
+                fn();
+            }, ms);
+            activeTimeouts.add(id);
+            return id;
+        }
+
+        function clearAllTimers() {
+            stopQuestionTimer();
+            activeTimeouts.forEach(clearTimeout);
+            activeTimeouts.clear();
+            sessionId++;
+        }
+
+        const prefersReducedMotion = () =>
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* ==========================================================================
+           UNREPEATED DECK (signDeck): no question repeats until all have appeared
+           ========================================================================== */
+
+        let signDeck = [];
+        let recentIds = [];
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function drawTargets(n) {
+            const drawn = [];
+            while (drawn.length < n) {
+                if (signDeck.length === 0) {
+                    const fresh = shuffle(questionsDatabase.filter(q => !drawn.some(d => d.id === q.id)));
+                    // the most recently seen questions go to the end of the new deck
+                    const notRecent = fresh.filter(q => !recentIds.includes(q.id));
+                    const recent = fresh.filter(q => recentIds.includes(q.id));
+                    signDeck = [...notRecent, ...recent];
+                }
+                const card = signDeck.shift();
+                drawn.push(card);
+                recentIds.push(card.id);
+                if (recentIds.length > 4) recentIds.shift();
+            }
+            return drawn;
+        }
+
+/* ==========================================================================
+           SCREEN NAVIGATION
+           ========================================================================== */
+
+        const SCREENS = ['home-screen', 'review-screen', 'setup-screen', 'game-screen', 'win-screen'];
+
+        function showScreen(id) {
+            SCREENS.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id));
+            document.getElementById('btn-reset').classList.toggle('hidden', id !== 'game-screen');
+            window.scrollTo({ top: 0 });
+        }
+
+        function showHome() { playSound('click'); showScreen('home-screen'); }
+        function showSetup() { playSound('click'); showScreen('setup-screen'); }
+        function showReview() {
+            playSound('click');
+            document.getElementById('review-search').value = '';
+            renderReview();
+            showScreen('review-screen');
+        }
+
+        // If a game is in progress, ask for confirmation before leaving
+        function goHome() {
+            if (!document.getElementById('game-screen').classList.contains('hidden')) {
+                confirmReset();
+            } else {
+                showHome();
+            }
+        }
+
+        /* ==========================================================================
+           STUDY SECTION
+           ========================================================================== */
+
+        function normalizeText(t) {
+            return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        const catStyles = {
+            'Work & Co-workers': 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+            'Phrasal Verbs': 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+            'Technology Verbs': 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+        };
+
+        // Images shown only in the Study section
+        const STUDY_IMAGES = {
+            'Scroll': 'images/scroll.png',
+            'Forward': 'images/forward.png',
+            'Delete': 'images/delete.png',
+            'Download': 'images/download.png',
+            'Upload': 'images/upload.png',
+            'Attach': 'images/attach.png',
+            'Check in with': 'images/check-in-with.png',
+            'Run out of': 'images/run-out-of.png',
+            'Put together': 'images/put-together.png',
+            'Figure out': 'images/figure-out.png',
+            'Experienced': 'images/experienced.png',
+            'Intimidating': 'images/intimidating.png',
+            'Laid-back': 'images/laid-back.png',
+            'Supportive': 'images/supportive.png',
+            'Confident': 'images/confident.png',
+            'Challenging': 'images/challenging.png',
+            'Get on': 'images/get-on.png',
+            'Go over': 'images/go-over.png',
+            'Go through': 'images/go-through.png',
+            'Back up': 'images/back-up.png',
+            'Paste': 'images/paste.png',
+            'Browse': 'images/browse.png'
+        };
+
+        function renderReview() {
+            const grid = document.getElementById('review-grid');
+            const query = normalizeText(document.getElementById('review-search').value.trim());
+            const list = vocabList.filter(v => normalizeText(v.word).includes(query));
+
+            grid.innerHTML = '';
+            list.forEach(v => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900/90 border-2 border-slate-800 rounded-2xl p-4 space-y-2 shadow-lg";
+                card.innerHTML = `
+                    <span class="inline-block px-2.5 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wider ${catStyles[v.cat] || catStyles['Phrasal Verbs']}">${v.cat}</span>
+                    <div class="flex items-center justify-between gap-2"><h3 class="text-xl font-black text-white">${v.word}</h3><button data-word="${v.word}" onclick="speak(this.dataset.word)" aria-label="Listen to ${v.word}" class="w-8 h-8 shrink-0 rounded-lg bg-slate-800 text-teal-300 hover:bg-slate-700"><i class="fa-solid fa-volume-high"></i></button></div>
+                    <p class="text-sm leading-snug text-slate-300">${v.meaning}</p>`;
+                const studyImg = STUDY_IMAGES[v.word];
+                if (studyImg) {
+                    const pic = document.createElement('img');
+                    pic.src = studyImg;
+                    pic.alt = v.word;
+                    pic.loading = 'lazy';
+                    pic.className = 'w-full rounded-xl';
+                    card.appendChild(pic);
+                }
+                grid.appendChild(card);
+            });
+
+            document.getElementById('review-empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('review-count').innerText = query
+                ? `${list.length} of ${vocabList.length} words`
+                : `${vocabList.length} words · Study them before you play.`;
+        }
+
+        function selectPlayers(num) {
+            playSound('click');
+            gameConfig.numPlayers = num;
+            
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`btn-p${i}`);
+                document.getElementById(`player-name-field-${i}`).classList.toggle('hidden', i > num);
+                if (i === num) {
+                    btn.className = `p-4 rounded-xl border-2 border-teal-500 bg-teal-500/10 text-center transition group`;
+                } else {
+                    btn.className = `p-4 rounded-xl border-2 border-slate-800 bg-slate-950/50 text-center transition hover:border-slate-700 group`;
+                }
+            }
+        }
+
+
+        /* ==========================================================================
+           GLOBAL DIFFICULTY + GAME START
+           ========================================================================== */
+
+        const modeOnStyles = {
+            easy: 'border-emerald-400 bg-emerald-500/10',
+            medium: 'border-amber-400 bg-amber-500/10',
+            hardcore: 'border-rose-400 bg-rose-500/10'
+        };
+
+        function selectGlobalMode(mode) {
+            playSound('click');
+            gameConfig.globalMode = mode;
+            Object.keys(GLOBAL_MODES).forEach(m => {
+                const btn = $(`btn-mode-${m}`);
+                btn.className = `p-4 rounded-xl border-2 text-left transition ${m === mode ? modeOnStyles[m] : 'border-slate-800 bg-slate-950/50 hover:border-slate-700'}`;
+                btn.setAttribute('aria-pressed', String(m === mode));
+            });
+            $('mode-error').classList.add('hidden');
+        }
+
+        function pickMysterySquares() {
+            const pool = Array.from({ length: 17 }, (_, i) => i + 2); // squares 2..18
+            return shuffle(pool).slice(0, MYSTERY_COUNT).sort((a, b) => a - b);
+        }
+
+        function hideAllOverlays() {
+            ['answer-result-overlay', 'shop-modal', 'leaderboard-modal', 'mystery-modal', 'confirm-modal', 'toast'].forEach(id => $(id).classList.add('hidden'));
+            $('answer-result-overlay').setAttribute('aria-hidden', 'true');
+            if (toastTimeout) { clearTimeout(toastTimeout); toastTimeout = null; }
+        }
+
+        function startGame() {
+            if (!gameConfig.globalMode) {
+                playSound('wrong');
+                const err = $('mode-error');
+                err.classList.remove('hidden');
+                err.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+                return;
+            }
+            playSound('click');
+            clearAllTimers();
+            hideAllOverlays();
+
+            const mode = GLOBAL_MODES[gameConfig.globalMode];
+            gameState = {
+                players: [],
+                currentPlayerIndex: 0,
+                selectedTurnDifficulty: 'easy',
+                activeQuestions: [],
+                currentQuestionIdx: 0,
+                turnCorrectCount: 0,
+                answerLocked: false,
+                mysterySquares: pickMysterySquares(),
+                pendingCard: null,
+                notice: null,
+                over: false
+            };
+
+            for (let i = 0; i < gameConfig.numPlayers; i++) {
+                const profile = playerProfiles[i];
+                gameState.players.push({
+                    ...profile,
+                    name: $(`player-name-${profile.id}`).value.trim() || profile.name,
+                    position: 0,
+                    lives: mode.maxLives,
+                    score: 0,
+                    shield: false,
+                    blocked: false,
+                    extraTurn: false,
+                    eliminated: false,
+                    answered: 0,
+                    correct: 0,
+                    purchases: 0,
+                    streak: 0
+                });
+            }
+
+            $('mode-badge').textContent = mode.seconds
+                ? `${mode.label} · ${mode.maxLives} ${mode.maxLives === 1 ? 'life' : 'lives'} · ${mode.seconds}s`
+                : `${mode.label} · ${mode.maxLives} lives · no timer`;
+
+            showScreen('game-screen');
+            renderBoard();
+            updateTurnHeader();
+        }
+
+        /* ==========================================================================
+           SCOREBOARD (top status bar)
+           ========================================================================== */
+
+        function chip(text, iconCls, cls) {
+            const c = el('span', `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${cls}`);
+            c.appendChild(icon(`fa-solid ${iconCls}`));
+            c.append(text);
+            return c;
+        }
+
+        // Standing order: (1) square, (2) points, (3) lives. Eliminated players go last.
+        function compareStanding(a, b) {
+            if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+            return b.position - a.position || b.score - a.score || b.lives - a.lives || a.id - b.id;
+        }
+        const standingKey = p => `${p.eliminated ? 1 : 0}|${p.position}|${p.score}|${p.lives}`;
+
+        function renderPlayersStatusBar() {
+            const container = $('players-status-bar');
+            container.innerHTML = '';
+            if (!gameConfig.globalMode) return;
+
+            const sorted = [...gameState.players].sort(compareStanding);
+            const allTied = sorted.length > 1 && sorted.every(q => standingKey(q) === standingKey(sorted[0]));
+            let rank = 0, prevKey = null;
+
+            sorted.forEach((p, i) => {
+                const key = standingKey(p);
+                if (key !== prevKey) { rank = i + 1; prevKey = key; }
+                const isActive = p === curPlayer() && !p.eliminated;
+                const hasCrown = rank === 1 && !allTied && !p.eliminated;
+
+                const box = el('div', `px-3 py-2 rounded-xl bg-slate-950 border-2 min-w-[165px] space-y-1 transition ${isActive ? 'border-teal-400 shadow-[0_0_14px_rgba(45,212,191,0.25)]' : 'border-slate-800'} ${p.eliminated ? 'opacity-40' : ''}`);
+                box.setAttribute('aria-label', `${p.name}, place ${rank}${p.eliminated ? ', eliminated' : ''}`);
+
+                const top = el('div', 'flex items-center gap-2');
+                const badge = el('span', `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-black ${hasCrown ? 'bg-amber-400/20 text-amber-300 border border-amber-400/50' : 'bg-slate-800 text-slate-300'}`);
+                if (hasCrown) badge.appendChild(icon('fa-solid fa-crown text-amber-400 text-[10px]'));
+                badge.append(`#${rank}`);
+                top.appendChild(badge);
+                top.appendChild(el('span', `w-6 h-6 rounded-full ${p.tokenClass} flex items-center justify-center text-[10px] font-black shrink-0`, p.emoji));
+                top.appendChild(el('span', 'text-xs font-bold text-slate-200 truncate max-w-[90px]', p.name));
+                box.appendChild(top);
+
+                const hearts = el('div', 'flex items-center gap-0.5 text-xs');
+                hearts.setAttribute('aria-label', `${p.lives} of ${maxLives()} lives`);
+                for (let k = 0; k < maxLives(); k++) {
+                    hearts.appendChild(icon(k < p.lives ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-600'));
+                }
+                hearts.appendChild(el('span', 'ml-1 text-[10px] font-bold text-slate-400', `${p.lives}/${maxLives()}`));
+                box.appendChild(hearts);
+
+                const stats = el('div', 'flex items-center justify-between gap-3 text-[11px] font-bold');
+                stats.appendChild(el('span', 'text-slate-400', `Sq ${p.position}/${gameConfig.maxBoardPosition}`));
+                const pts = el('span', 'text-amber-300');
+                pts.appendChild(icon('fa-solid fa-star mr-1'));
+                pts.append(`${p.score} pts`);
+                stats.appendChild(pts);
+                box.appendChild(stats);
+
+                const chips = el('div', 'flex flex-wrap gap-1');
+                if (p.eliminated) chips.appendChild(chip('Eliminated', 'fa-skull', 'bg-slate-700 text-slate-300'));
+                if (p.shield && !p.eliminated) chips.appendChild(chip('Shield', 'fa-shield-halved', 'bg-sky-500/20 text-sky-300'));
+                if (p.blocked && !p.eliminated) chips.appendChild(chip('Blocked', 'fa-ban', 'bg-rose-500/20 text-rose-300'));
+                if (p.extraTurn && !p.eliminated) chips.appendChild(chip('Extra turn', 'fa-forward-fast', 'bg-emerald-500/20 text-emerald-300'));
+                if (p.streak >= 2 && !p.eliminated) chips.appendChild(chip(`${p.streak} streak`, 'fa-fire', 'bg-orange-500/20 text-orange-300'));
+                if (chips.childElementCount) box.appendChild(chips);
+
+                container.appendChild(box);
+            });
+        }
+
+        function refreshHud(animatedPlayerId = null) {
+            renderPlayersStatusBar();
+            renderBoard(animatedPlayerId);
+        }
+
+        /* ==========================================================================
+           SNAKE BOARD (SQUARES 0 TO 20) WITH MYSTERY SQUARES
+           ========================================================================== */
+
+        function renderBoard(animatedPlayerId = null) {
+            const boardGrid = $('board-grid');
+            boardGrid.innerHTML = '';
+
+            // Desktop (7 columns, snake order):
+            // Row 0: 0..6 | Row 1: 13..7 | Row 2: 14..20
+            const snakeOrderMobile = Array.from({ length: 21 }, (_, i) => i);
+            const snakeOrderDesktop = [
+                0, 1, 2, 3, 4, 5, 6,
+                13, 12, 11, 10, 9, 8, 7,
+                14, 15, 16, 17, 18, 19, 20
+            ];
+            const displayOrder = window.innerWidth >= 640 ? snakeOrderDesktop : snakeOrderMobile;
+
+            displayOrder.forEach(i => {
+                const cell = document.createElement('div');
+                const isStart = i === 0;
+                const isFinish = i === gameConfig.maxBoardPosition;
+                const isMystery = gameState.mysterySquares.includes(i);
+
+                let cellClass = "board-cell rounded-2xl min-h-[75px] sm:min-h-[90px] p-2 flex flex-col justify-between";
+                if (isStart) cellClass += " cell-start";
+                else if (isFinish) cellClass += " cell-finish";
+                else if (isMystery) cellClass += " cell-mystery";
+                cell.className = cellClass;
+                if (isMystery) cell.title = 'Mystery Square';
+
+                const header = el('div', 'flex justify-between items-center w-full');
+                header.appendChild(el('span',
+                    `text-[10px] font-black ${isFinish ? 'text-amber-300' : (isStart ? 'text-emerald-300' : (isMystery ? 'text-amber-200' : 'text-slate-400'))}`,
+                    isStart ? 'START (0)' : (isFinish ? 'FINISH (20)' : `#${i}`)));
+                if (isMystery) header.appendChild(icon('fa-solid fa-circle-question text-sm text-amber-300'));
+                cell.appendChild(header);
+
+                const tokens = el('div', 'flex flex-wrap gap-1 items-center justify-center my-auto');
+                gameState.players.forEach(p => {
+                    if (p.position === i && !p.eliminated) {
+                        const token = el('div',
+                            `w-6 h-6 sm:w-7 sm:h-7 rounded-full ${p.tokenClass} flex items-center justify-center text-sm sm:text-base font-black player-token shadow-lg${p.id === animatedPlayerId ? ' token-advance' : ''}`,
+                            p.emoji);
+                        token.title = `${p.name} (Square ${i})`;
+                        tokens.appendChild(token);
+                    }
+                });
+                cell.appendChild(tokens);
+                boardGrid.appendChild(cell);
+            });
+        }
+
+        /* ==========================================================================
+           TURN HEADER, NEXT PLAYER, EXTRA TURNS AND BLOCKS
+           ========================================================================== */
+
+        function updateTurnHeader() {
+            const player = curPlayer();
+            gameState.answerLocked = false;
+            $('next-turn-button').disabled = false;
+
+            const badge = $('player-turn-badge');
+            badge.className = `w-12 h-12 rounded-xl ${player.tokenClass} flex items-center justify-center font-black text-xl shadow-lg`;
+            badge.textContent = player.emoji;
+            $('player-turn-name').textContent = player.name;
+            $('turn-choice-title').textContent = `${player.name}, choose your difficulty for this turn`;
+
+            $('turn-difficulty-panel').classList.remove('hidden');
+            $('question-panel').classList.add('hidden');
+            const fb = $('turn-feedback-panel');
+            fb.classList.add('hidden');
+            fb.classList.remove('question-card-enter');
+            $('feedback-icon').classList.remove('feedback-pop');
+
+            const notice = $('turn-notice');
+            if (gameState.notice) {
+                notice.textContent = gameState.notice;
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+            }
+            syncShopButton();
+            refreshHud();
+        }
+
+        function passTurnToNextPlayer() {
+            playSound('click');
+            if (gameState.over) return;
+            const current = curPlayer();
+            gameState.notice = null;
+
+            // Extra Turn: the same player plays again
+            if (current.extraTurn && !current.eliminated) {
+                current.extraTurn = false;
+                gameState.notice = `Extra Turn! ${current.name} plays again.`;
+                playSound('buy');
+                updateTurnHeader();
+                return;
+            }
+
+            const n = gameState.players.length;
+            const skipped = [];
+            let idx = gameState.currentPlayerIndex;
+            for (let guard = 0; guard < n * 3; guard++) {
+                idx = (idx + 1) % n;
+                const p = gameState.players[idx];
+                if (p.eliminated) continue;
+                if (p.blocked) { p.blocked = false; skipped.push(p.name); continue; }
+                break;
+            }
+            gameState.currentPlayerIndex = idx;
+
+            if (skipped.length) {
+                gameState.notice = `${skipped.join(' and ')} lost their turn (Blocked)!`;
+                showToast(gameState.notice, 'cyan');
+                playSound('wrong');
+            }
+            updateTurnHeader();
+        }
+
+        /* ==========================================================================
+           QUESTIONS: TURN DIFFICULTY AND LAZY DRAW
+           ========================================================================== */
+
+        function chooseTurnDifficulty(diff) {
+            playSound('click');
+            gameState.selectedTurnDifficulty = diff;
+            const qCount = TURN_MODES[diff].questions;
+            // Questions are drawn one by one when shown, so unseen ones never burn the deck
+            gameState.activeQuestions = Array.from({ length: qCount }, () => ({ target: null }));
+            gameState.currentQuestionIdx = 0;
+            gameState.turnCorrectCount = 0;
+
+            $('turn-difficulty-panel').classList.add('hidden');
+            $('question-panel').classList.remove('hidden');
+            loadCurrentQuestion();
+        }
+
+        function loadCurrentQuestion() {
+            const entry = gameState.activeQuestions[gameState.currentQuestionIdx];
+            if (!entry.target) entry.target = drawTargets(1)[0];
+            renderQuestion();
+            if (entry.target.kind === 'word') {
+                const b = el('button', 'ml-3 w-10 h-10 rounded-xl bg-slate-800 text-teal-300 hover:bg-slate-700', '');
+                b.appendChild(icon('fa-solid fa-volume-high'));
+                b.setAttribute('aria-label', 'Listen');
+                b.onclick = () => speak(entry.target.shown);
+                $('question-display-area').appendChild(b);
+            }
+            startQuestionTimer();
+        }
+
+function renderQuestion() {
+            const q = gameState.activeQuestions[gameState.currentQuestionIdx].target;
+            gameState.answerLocked = false;
+            document.getElementById('question-progress-label').innerText = `Question ${gameState.currentQuestionIdx + 1} of ${gameState.activeQuestions.length}`;
+            document.getElementById('question-mode-badge').innerText = q.cat;
+            document.getElementById('question-title').innerText =
+                q.kind === 'def' ? 'Which word matches this definition?' :
+                (q.kind === 'scenario' ? 'Which concept fits this situation?' :
+                (q.kind === 'matching' ? 'Match each item with the correct concept.' :
+                'What does this word or phrase mean?'));
+
+            const displayArea = document.getElementById('question-display-area');
+            const optionsGrid = document.getElementById('options-grid');
+            displayArea.innerHTML = '';
+            optionsGrid.innerHTML = '';
+
+            const card = document.createElement('div');
+            card.className = "question-card-enter px-6 py-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border-2 border-teal-500/40 rounded-2xl shadow-xl text-center max-w-xl";
+            const promptLabel = q.kind === 'def' ? 'Definition' :
+                (q.kind === 'scenario' ? 'Real-life case' :
+                (q.kind === 'matching' ? 'Connect the concepts' : 'Word'));
+            card.innerHTML = `<span class="text-[10px] font-black text-teal-400 uppercase tracking-widest block mb-1">${promptLabel}</span><p class="${q.kind === 'word' ? 'text-3xl font-black' : 'text-xl sm:text-2xl font-bold'} text-white">${q.shown}</p>`;
+            displayArea.appendChild(card);
+
+            if (q.kind === 'matching') {
+                optionsGrid.className = "grid grid-cols-1 gap-3 pt-2";
+                const pairs = shuffle(q.pairs);
+                const concepts = shuffle(q.pairs.map(pair => pair.concept));
+                const selects = [];
+
+                pairs.forEach((pair, i) => {
+                    const row = document.createElement('label');
+                    row.className = "grid grid-cols-1 sm:grid-cols-2 items-center gap-3 p-4 bg-slate-800/90 border-2 border-slate-700 rounded-xl text-sm text-slate-100";
+                    row.classList.add('question-card-enter');
+
+                    const meaning = document.createElement('span');
+                    meaning.innerText = pair.meaning;
+
+                    const select = document.createElement('select');
+                    select.className = "w-full p-3 rounded-lg bg-slate-900 border border-slate-600 text-white";
+                    select.setAttribute('aria-label', `Choose the concept for definition ${i + 1}`);
+
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.innerText = 'Choose a word...';
+                    select.appendChild(placeholder);
+
+                    concepts.forEach(concept => {
+                        const option = document.createElement('option');
+                        option.value = concept;
+                        option.innerText = concept;
+                        select.appendChild(option);
+                    });
+
+                    row.append(meaning, select);
+                    optionsGrid.appendChild(row);
+                    selects.push({ select, answer: pair.concept });
+                });
+
+                selects.forEach(({ select }) => {
+                    select.addEventListener('change', () => {
+                        const selected = selects.map(item => item.select.value).filter(Boolean);
+                        selects.forEach(item => {
+                            Array.from(item.select.options).forEach(option => {
+                                option.disabled = option.value !== '' &&
+                                    option.value !== item.select.value &&
+                                    selected.includes(option.value);
+                            });
+                        });
+                    });
+                });
+
+                const submit = document.createElement('button');
+                submit.className = "w-full py-3 bg-teal-400 text-slate-950 font-black rounded-xl hover:bg-teal-300 transition disabled:opacity-50 disabled:cursor-not-allowed";
+                submit.innerText = 'Check matches';
+                submit.disabled = true;
+                selects.forEach(({ select }) => {
+                    select.addEventListener('change', () => {
+                        submit.disabled = selects.some(item => !item.select.value);
+                    });
+                });
+                submit.onclick = () => handleAnswer(selects.every(item => item.select.value === item.answer), submit);
+                optionsGrid.appendChild(submit);
+                return;
+            }
+
+            optionsGrid.className = "grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2";
+            shuffle(q.options).forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "p-4 bg-slate-800/90 hover:bg-slate-700 border-2 border-slate-700 hover:border-teal-400 rounded-2xl font-bold text-slate-100 text-base text-left transition flex items-center gap-3 group active:scale-[0.98]";
+                btn.innerHTML = `<span class="w-8 h-8 shrink-0 rounded-lg bg-slate-700 group-hover:bg-teal-500 group-hover:text-slate-950 flex items-center justify-center text-sm font-black transition">${'ABCD'[i]}</span><span>${opt}</span>`;
+                btn.onclick = () => handleAnswer(opt === q.answer, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function showAnswerResult(isCorrect) {
+            const question = gameState.activeQuestions[gameState.currentQuestionIdx].target;
+            const player = gameState.players[gameState.currentPlayerIndex];
+            const overlay = document.getElementById('answer-result-overlay');
+            const card = document.getElementById('answer-result-card');
+            const icon = document.getElementById('answer-result-icon');
+            const details = document.getElementById('answer-result-details');
+            const answer = document.getElementById('answer-result-answer');
+            const pairsList = document.getElementById('answer-result-pairs');
+
+            card.className = `answer-result-card bg-slate-900 border-2 rounded-3xl p-7 sm:p-10 text-center shadow-2xl ${isCorrect ? 'result-correct' : 'result-incorrect'}`;
+            icon.className = isCorrect
+                ? "w-24 h-24 rounded-3xl mx-auto flex items-center justify-center text-6xl mb-5 bg-emerald-500/15 text-emerald-300"
+                : "w-24 h-24 rounded-3xl mx-auto flex items-center justify-center text-6xl mb-5 bg-rose-500/15 text-rose-300";
+            icon.innerHTML = isCorrect
+                ? '<i class="fa-solid fa-circle-check"></i>'
+                : '<i class="fa-solid fa-circle-xmark"></i>';
+
+            document.getElementById('answer-result-label').innerText = isCorrect ? 'Correct answer' : 'Keep practicing';
+            document.getElementById('answer-result-title').innerText = isCorrect ? 'Correct!' : 'Not quite!';
+            document.getElementById('answer-result-message').innerText = isCorrect
+                ? `Excellent, ${player.name}!`
+                : `Let's review the correct answer, ${player.name}.`;
+
+            details.classList.toggle('hidden', isCorrect);
+            pairsList.innerHTML = '';
+            if (!isCorrect && question.kind === 'matching') {
+                document.getElementById('answer-result-detail-label').innerText = 'Correct matches';
+                answer.classList.add('hidden');
+                pairsList.classList.remove('hidden');
+                question.pairs.forEach(pair => {
+                    const item = document.createElement('li');
+                    item.className = "rounded-lg bg-slate-900 px-3 py-2";
+                    const concept = document.createElement('strong');
+                    concept.className = "text-emerald-300";
+                    concept.innerText = pair.concept;
+                    const meaning = document.createElement('span');
+                    meaning.innerText = ` — ${pair.meaning}`;
+                    item.append(concept, meaning);
+                    pairsList.appendChild(item);
+                });
+            } else if (!isCorrect) {
+                document.getElementById('answer-result-detail-label').innerText = 'Correct answer';
+                answer.innerText = question.answer;
+                answer.classList.remove('hidden');
+                pairsList.classList.add('hidden');
+            } else {
+                answer.classList.remove('hidden');
+                pairsList.classList.add('hidden');
+            }
+
+            overlay.setAttribute('aria-hidden', 'false');
+            overlay.classList.remove('hidden');
+        }
+
+        function hideAnswerResult() {
+            const overlay = document.getElementById('answer-result-overlay');
+            overlay.classList.add('hidden');
+            overlay.setAttribute('aria-hidden', 'true');
+        }
+
+
+        /* ==========================================================================
+           QUESTION TIMER (Medium: 30s, Hardcore: 20s)
+           ========================================================================== */
+
+        function startQuestionTimer() {
+            stopQuestionTimer();
+            const secs = GLOBAL_MODES[gameConfig.globalMode].seconds;
+            const box = $('question-timer');
+            if (!secs) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            questionTimer.totalMs = secs * 1000;
+            questionTimer.remainingMs = questionTimer.totalMs;
+            questionTimer.lastShown = null;
+            runQuestionTimer();
+        }
+
+        function runQuestionTimer() {
+            questionTimer.endAt = Date.now() + questionTimer.remainingMs;
+            questionTimer.running = true;
+            questionTimer.paused = false;
+            questionTimer.interval = setInterval(tickQuestionTimer, 100);
+            tickQuestionTimer();
+        }
+
+        function stopQuestionTimer() {
+            if (questionTimer.interval !== null) clearInterval(questionTimer.interval);
+            questionTimer.interval = null;
+            questionTimer.running = false;
+            questionTimer.paused = false;
+        }
+
+        function pauseQuestionTimer() {
+            if (!questionTimer.running) return;
+            questionTimer.remainingMs = Math.max(0, questionTimer.endAt - Date.now());
+            clearInterval(questionTimer.interval);
+            questionTimer.interval = null;
+            questionTimer.running = false;
+            questionTimer.paused = true;
+        }
+
+        function resumeQuestionTimer() {
+            if (!questionTimer.paused || gameState.answerLocked || gameState.over) return;
+            runQuestionTimer();
+        }
+
+        function tickQuestionTimer() {
+            if (!questionTimer.running) return;
+            const remaining = Math.max(0, questionTimer.endAt - Date.now());
+            questionTimer.remainingMs = remaining;
+            const secs = Math.ceil(remaining / 1000);
+            updateTimerUI(remaining, secs);
+
+            if (secs !== questionTimer.lastShown) {
+                questionTimer.lastShown = secs;
+                if (secs > 0 && secs <= 5) playSound('tick');
+                else if (secs === 10) playSound('warn');
+            }
+            if (remaining <= 0) {
+                stopQuestionTimer();
+                handleTimeout();
+            }
+        }
+
+        function updateTimerUI(remainingMs, secs) {
+            const bar = $('timer-bar');
+            const label = $('timer-seconds');
+            const box = $('question-timer');
+            const pct = Math.max(0, Math.min(100, (remainingMs / questionTimer.totalMs) * 100));
+            bar.style.width = `${pct}%`;
+            label.textContent = `${secs}s`;
+
+            let barColor = 'bg-emerald-400', textColor = 'text-emerald-300';
+            if (secs <= 5) { barColor = 'bg-rose-500'; textColor = 'text-rose-400'; }
+            else if (secs <= 10) { barColor = 'bg-amber-400'; textColor = 'text-amber-300'; }
+            bar.className = `h-full rounded-full ${barColor}`;
+            label.className = `text-lg tabular-nums ${textColor}`;
+            box.classList.toggle('timer-blink', secs <= 5 && secs > 0);
+            $('timer-track').setAttribute('aria-valuenow', String(Math.round(pct)));
+        }
+
+        function handleTimeout() {
+            if (gameState.answerLocked || gameState.over) return;
+            finishQuestion(false, null, true);
+        }
+
+        /* ==========================================================================
+           ANSWERS, LIVES, SHIELD AND SCORE
+           ========================================================================== */
+
+        function handleAnswer(isCorrect, answerElement) {
+            finishQuestion(isCorrect, answerElement, false);
+        }
+
+        // Returns 'shield' | 'life' | 'eliminated'
+        function applyFailure(player) {
+            if (player.shield) {
+                player.shield = false;
+                return 'shield';
+            }
+            player.lives = Math.max(0, player.lives - 1);
+            if (player.lives === 0) {
+                player.eliminated = true;
+                player.extraTurn = false;
+                player.blocked = false;
+                return 'eliminated';
+            }
+            return 'life';
+        }
+
+        function finishQuestion(isCorrect, answerElement, timedOut) {
+            if (gameState.answerLocked || gameState.over) return;
+            gameState.answerLocked = true;
+            stopQuestionTimer();
+
+            const player = curPlayer();
+            const question = gameState.activeQuestions[gameState.currentQuestionIdx].target;
+
+            $('options-grid').querySelectorAll('button, select').forEach(c => { c.disabled = true; });
+            if (answerElement) answerElement.classList.add(isCorrect ? 'answer-correct' : 'answer-incorrect');
+
+            player.answered++;
+            if (isCorrect) player.correct++;
+            let points = 0, combo = 0;
+            let outcome = null;
+            if (isCorrect) {
+                points = question.kind === 'matching' ? POINTS.matching : POINTS.normal;
+                player.streak++;
+                if (player.streak % 3 === 0) combo = 2; // combo bonus every 3 correct answers in a row
+                points += combo;
+                player.score += points; // points are awarded immediately
+                if (window.confetti) confetti({ particleCount: combo ? 80 : 30, spread: 60, origin: { y: 0.75 } });
+                playSound('correct');
+            } else {
+                outcome = applyFailure(player);
+                player.streak = 0;
+                recordMiss(question);
+                if (outcome !== 'shield') shakeScreen();
+                playSound('wrong');
+            }
+            refreshHud();
+
+            showAnswerResult(isCorrect);
+            const extra = $('answer-result-extra');
+            if (isCorrect) {
+                $('answer-result-message').textContent = `Excellent, ${player.name}!`;
+                extra.textContent = `+${points} points${combo ? ` · Combo x${player.streak}! (+${combo})` : ''}`;
+                extra.className = 'mt-2 text-lg font-black text-amber-300';
+            } else {
+                if (timedOut) {
+                    $('answer-result-label').textContent = 'Out of time';
+                    $('answer-result-title').textContent = "Time's up!";
+                    $('answer-result-message').textContent = `The clock ran out, ${player.name}.`;
+                }
+                extra.textContent =
+                    outcome === 'shield' ? 'Your Shield absorbed the mistake. No life lost!' :
+                    outcome === 'eliminated' ? (gameState.players.length === 1 ? 'No lives left!' : `${player.name} has been eliminated!`) :
+                    `You lost 1 life (${player.lives} left).`;
+                extra.className = `mt-2 text-lg font-black ${outcome === 'shield' ? 'text-sky-300' : 'text-rose-300'}`;
+            }
+
+            const delay = question.kind === 'matching' ? 2800 : 1850;
+            schedule(() => {
+                hideAnswerResult();
+                if (isCorrect) {
+                    gameState.turnCorrectCount++;
+                    gameState.currentQuestionIdx++;
+                    if (gameState.currentQuestionIdx < gameState.activeQuestions.length) loadCurrentQuestion();
+                    else evaluateTurnSuccess();
+                } else {
+                    evaluateTurnFailure(outcome, timedOut);
+                }
+            }, delay);
+        }
+
+        /* ==========================================================================
+           TURN RESULT AND TOKEN MOVEMENT
+           ========================================================================== */
+
+        function showTurnFeedback(ok, title, desc) {
+            $('question-panel').classList.add('hidden');
+            const panel = $('turn-feedback-panel');
+            panel.classList.remove('hidden');
+            panel.classList.add('question-card-enter');
+
+            const iconBox = $('feedback-icon');
+            iconBox.className = `w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl feedback-pop ${ok
+                ? 'bg-emerald-500/20 border-2 border-emerald-500/40 text-emerald-400'
+                : 'bg-rose-500/20 border-2 border-rose-500/40 text-rose-400'}`;
+            iconBox.innerHTML = ok ? '<i class="fa-solid fa-circle-check"></i>' : '<i class="fa-solid fa-circle-xmark"></i>';
+            $('feedback-title').textContent = title;
+            $('feedback-desc').textContent = desc;
+            $('next-turn-button').disabled = false;
+        }
+
+        function evaluateTurnFailure(outcome, timedOut) {
+            const player = curPlayer();
+            $('question-panel').classList.add('hidden');
+
+            if (outcome === 'eliminated') {
+                if (gameState.players.length === 1) { triggerEnd('gameover', player); return; }
+                const alive = alivePlayers();
+                if (alive.length === 1) { triggerEnd('lastStanding', alive[0]); return; }
+                showTurnFeedback(false, 'Eliminated!', `${player.name} ran out of lives and leaves the game.`);
+                return;
+            }
+
+            const reason = timedOut ? "Time ran out." : `Correct: ${gameState.turnCorrectCount} of ${gameState.activeQuestions.length}.`;
+            const lifeText = outcome === 'shield'
+                ? 'Your Shield absorbed it, so you keep all your lives.'
+                : `You lost 1 life and have ${player.lives} left.`;
+            showTurnFeedback(false, timedOut ? "Time's Up!" : 'Challenge Failed',
+                `${reason} ${lifeText} You stay on square ${player.position}.`);
+        }
+
+        function evaluateTurnSuccess() {
+            const player = curPlayer();
+            const total = gameState.activeQuestions.length;
+            const steps = Math.min(TURN_MODES[gameState.selectedTurnDifficulty].steps, gameConfig.maxBoardPosition - player.position);
+            showTurnFeedback(true, 'Great Turn!', `You answered ${gameState.turnCorrectCount} of ${total} correctly. Move ${steps} square(s).`);
+            $('next-turn-button').disabled = true;
+            movePlayer(player, steps, () => afterMove(player, true));
+        }
+
+        // Moves a token one square at a time (positive or negative delta)
+        function movePlayer(player, delta, onDone) {
+            const dir = Math.sign(delta);
+            let remaining = Math.abs(delta);
+            const reduced = prefersReducedMotion();
+            const stepDelay = reduced ? 0 : 260;
+
+            if (remaining === 0) { refreshHud(); if (onDone) onDone(); return; }
+
+            function step() {
+                player.position += dir;
+                remaining--;
+                refreshHud(player.id);
+                if (remaining > 0) schedule(step, stepDelay);
+                else schedule(() => { if (onDone) onDone(); }, reduced ? 0 : 350);
+            }
+            schedule(step, reduced ? 0 : 100);
+        }
+
+        // Called when a token has finished moving: win check, then mystery square, then Next Turn
+        function afterMove(player, allowMystery) {
+            if (player.position >= gameConfig.maxBoardPosition) { triggerEnd('win', player); return; }
+            if (allowMystery && gameState.mysterySquares.includes(player.position)) { showMysteryCard(player); return; }
+            $('next-turn-button').disabled = false;
+        }
+
+        /* ==========================================================================
+           MYSTERY CARDS
+           ========================================================================== */
+
+        function rollMysteryCard(player) {
+            const kinds = ['lucky', 'potion', 'boost', 'slip', 'start', 'pickpocket'];
+            const kind = kinds[randInt(0, kinds.length - 1)];
+            const max = gameConfig.maxBoardPosition;
+
+            switch (kind) {
+                case 'lucky': {
+                    const n = randInt(4, 10);
+                    return { good: true, icon: 'fa-coins', title: 'Lucky Bonus', text: `You found a treasure! +${n} points.`,
+                             apply: () => { player.score += n; return {}; } };
+                }
+                case 'potion': {
+                    if (player.lives < maxLives()) {
+                        return { good: true, icon: 'fa-heart-pulse', title: 'Health Potion', text: 'You recover 1 life!',
+                                 apply: () => { player.lives++; return {}; } };
+                    }
+                    return { good: true, icon: 'fa-heart-pulse', title: 'Health Potion', text: 'Your lives are already full, so you get +5 points instead!',
+                             apply: () => { player.score += 5; return {}; } };
+                }
+                case 'boost': {
+                    const dist = Math.min(randInt(1, 3), max - player.position);
+                    return { good: true, icon: 'fa-bolt', title: 'Speed Boost', text: `Zoom! Advance ${dist} extra square(s).`,
+                             apply: () => ({ move: dist }) };
+                }
+                case 'slip': {
+                    const dist = Math.min(randInt(1, 3), player.position);
+                    return { good: false, icon: 'fa-arrow-trend-down', title: 'Slip Back', text: `Oops! Move back ${dist} square(s).`,
+                             apply: () => ({ move: -dist }) };
+                }
+                case 'start': {
+                    if (player.shield) {
+                        return { good: false, icon: 'fa-shield-halved', title: 'Back to Start!', text: 'Your Shield blocked the card! You stay where you are.',
+                                 apply: () => { player.shield = false; return {}; } };
+                    }
+                    return { good: false, icon: 'fa-rotate-left', title: 'Back to Start!', text: 'Return to square 0.',
+                             apply: () => ({ jump: 0 }) };
+                }
+                default: { // pickpocket
+                    const rivals = alivePlayers();
+                    const topScore = Math.max(...rivals.map(p => p.score));
+                    if (player.score >= topScore) {
+                        return { good: true, icon: 'fa-user-ninja', title: 'Pickpocket', text: 'You are in the lead, so you find +4 extra points!',
+                                 apply: () => { player.score += 4; return {}; } };
+                    }
+                    const victim = rivals.find(p => p !== player && p.score === topScore);
+                    const stolen = Math.min(4, victim.score);
+                    return { good: true, icon: 'fa-user-ninja', title: 'Pickpocket', text: `You steal ${stolen} points from ${victim.name}!`,
+                             apply: () => { victim.score -= stolen; player.score += stolen; return {}; } };
+                }
+            }
+        }
+
+        function showMysteryCard(player) {
+            const card = rollMysteryCard(player);
+            gameState.pendingCard = card;
+            playSound('mystery');
+
+            $('mystery-card').className = 'mystery-card rounded-3xl border-2 border-amber-400/70 p-8 space-y-4';
+            $('mystery-back').classList.remove('hidden');
+            $('mystery-front').classList.add('hidden');
+            $('mystery-continue').disabled = true;
+            $('mystery-modal').classList.remove('hidden');
+
+            schedule(() => {
+                $('mystery-icon').className = `w-20 h-20 rounded-2xl mx-auto flex items-center justify-center text-4xl ${card.good ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`;
+                $('mystery-icon').innerHTML = '';
+                $('mystery-icon').appendChild(icon(`fa-solid ${card.icon}`));
+                $('mystery-title').textContent = card.title;
+                $('mystery-text').textContent = card.text;
+                $('mystery-card').className = `mystery-card rounded-3xl border-2 p-8 space-y-4 ${card.good ? 'border-emerald-400/70' : 'border-rose-400/70'}`;
+                $('mystery-back').classList.add('hidden');
+                $('mystery-front').classList.remove('hidden');
+                $('mystery-continue').disabled = false;
+                playSound(card.good ? 'correct' : 'wrong');
+            }, prefersReducedMotion() ? 0 : 1100);
+        }
+
+        function closeMysteryCard() {
+            const card = gameState.pendingCard;
+            if (!card || $('mystery-continue').disabled) return;
+            playSound('click');
+            gameState.pendingCard = null;
+            $('mystery-modal').classList.add('hidden');
+
+            const player = curPlayer();
+            const result = card.apply() || {};
+            refreshHud();
+
+            if (result.jump !== undefined) {
+                player.position = result.jump;
+                refreshHud(player.id);
+                schedule(() => afterMove(player, false), 400);
+            } else if (result.move) {
+                movePlayer(player, result.move, () => afterMove(player, false));
+            } else {
+                afterMove(player, false);
+            }
+        }
+
+        /* ==========================================================================
+           POWER SHOP
+           ========================================================================== */
+
+        let shopState = { view: 'list', item: null, target: null };
+
+        function syncShopButton() {
+            const player = curPlayer();
+            if (player) $('shop-points').textContent = `${player.score} pts`;
+        }
+
+        function openShop() {
+            if (gameState.over) return;
+            playSound('click');
+            shopState = { view: 'list', item: null, target: null };
+            renderShop();
+            $('shop-modal').classList.remove('hidden');
+        }
+
+        function closeShop() {
+            playSound('click');
+            $('shop-modal').classList.add('hidden');
+            syncShopButton();
+        }
+
+        function rivalsFor(item) {
+            const me = curPlayer();
+            return gameState.players.filter(p => p !== me && !p.eliminated &&
+                (item.id === 'freeze' ? !p.blocked : p.position > 0));
+        }
+
+        function shopAvailability(item) {
+            const p = curPlayer();
+            if (item.needsRival) {
+                if (gameState.players.length < 2) return { ok: false, reason: '2+ players only' };
+                if (!rivalsFor(item).length) return { ok: false, reason: item.id === 'freeze' ? 'No rival to block' : 'No rival can move back' };
+            }
+            if (item.id === 'shield' && p.shield) return { ok: false, reason: 'Shield already active' };
+            if (item.id === 'life' && p.lives >= maxLives()) return { ok: false, reason: 'Lives already full' };
+            if (item.id === 'extra' && p.extraTurn) return { ok: false, reason: 'Already queued' };
+            if (p.score < item.cost) return { ok: false, reason: `Need ${item.cost - p.score} more pts` };
+            return { ok: true, reason: '' };
+        }
+
+        function renderShop() {
+            const player = curPlayer();
+            const body = $('shop-body');
+            body.innerHTML = '';
+            $('shop-subtitle').textContent = `${player.name} · ${player.score} pts available`;
+
+            if (shopState.view === 'list') {
+                SHOP_ITEMS.forEach(item => {
+                    const av = shopAvailability(item);
+                    const row = el('div', `flex items-center gap-3 p-3 rounded-2xl border-2 bg-slate-950 ${av.ok ? 'border-slate-700' : 'border-slate-800 opacity-70'}`);
+                    const iconBox = el('div', `w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-lg ${item.iconBox}`);
+                    iconBox.appendChild(icon(`fa-solid ${item.icon}`));
+
+                    const info = el('div', 'flex-1 min-w-0 space-y-0.5');
+                    const head = el('div', 'flex items-center gap-2');
+                    head.appendChild(el('span', 'font-black text-white text-sm', item.name));
+                    head.appendChild(el('span', 'px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-extrabold', `${item.cost} pts`));
+                    info.appendChild(head);
+                    info.appendChild(el('p', 'text-[11px] leading-snug text-slate-400', item.desc));
+                    if (!av.ok) info.appendChild(el('p', 'text-[11px] font-bold text-rose-400', av.reason));
+
+                    const buy = el('button', 'px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:bg-amber-300 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-amber-400', 'Buy');
+                    buy.disabled = !av.ok;
+                    buy.onclick = () => startPurchase(item);
+                    row.append(iconBox, info, buy);
+                    body.appendChild(row);
+                });
+                return;
+            }
+
+            // Confirm view (with rival picker when needed)
+            const item = shopState.item;
+            const box = el('div', 'p-4 rounded-2xl bg-slate-950 border-2 border-amber-500/40 space-y-3');
+            box.appendChild(el('h4', 'font-black text-white', `Buy ${item.name} for ${item.cost} pts?`));
+            box.appendChild(el('p', 'text-xs text-slate-400', item.desc));
+
+            if (item.needsRival) {
+                const rivals = rivalsFor(item);
+                box.appendChild(el('p', 'text-xs font-black uppercase tracking-wider text-slate-400', rivals.length > 1 ? 'Choose a rival' : 'Target'));
+                const list = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+                rivals.forEach(r => {
+                    const selected = shopState.target === r.id;
+                    const b = el('button', `px-3 py-2 rounded-xl border-2 text-left text-sm font-bold flex items-center gap-2 transition ${selected ? 'border-amber-400 bg-amber-500/10 text-white' : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500'}`);
+                    b.appendChild(el('span', `w-3 h-3 rounded-full ${r.bgClass} inline-block`));
+                    b.appendChild(el('span', 'truncate', `${r.name} (square ${r.position})`));
+                    b.onclick = () => { shopState.target = r.id; playSound('click'); renderShop(); };
+                    list.appendChild(b);
+                });
+                box.appendChild(list);
+            }
+
+            const actions = el('div', 'flex gap-3 pt-1');
+            const cancel = el('button', 'flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700', 'Cancel');
+            cancel.onclick = () => { playSound('click'); shopState = { view: 'list', item: null, target: null }; renderShop(); };
+            const confirm = el('button', 'flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed', 'Confirm purchase');
+            confirm.disabled = item.needsRival && shopState.target === null;
+            confirm.onclick = () => purchase(item);
+            actions.append(cancel, confirm);
+            box.appendChild(actions);
+            body.appendChild(box);
+        }
+
+        function startPurchase(item) {
+            if (!shopAvailability(item).ok) { playSound('wrong'); return; }
+            playSound('click');
+            shopState = { view: 'confirm', item, target: null };
+            if (item.needsRival) {
+                const rivals = rivalsFor(item);
+                if (rivals.length === 1) shopState.target = rivals[0].id; // direct to the only rival
+            }
+            renderShop();
+        }
+
+        function purchase(item) {
+            const player = curPlayer();
+            if (!shopAvailability(item).ok) { playSound('wrong'); shopState = { view: 'list', item: null, target: null }; renderShop(); return; }
+
+            let target = null;
+            if (item.needsRival) {
+                target = rivalsFor(item).find(r => r.id === shopState.target);
+                if (!target) return;
+            }
+
+            player.score -= item.cost;
+            player.purchases++;
+            let message = '';
+            switch (item.id) {
+                case 'shield': player.shield = true; message = 'Shield activated!'; break;
+                case 'life': player.lives = Math.min(maxLives(), player.lives + 1); message = `+1 life (${player.lives} now)`; break;
+                case 'freeze': target.blocked = true; message = `${target.name} will lose their next turn!`; break;
+                case 'push': target.position = Math.max(0, target.position - 1); message = `${target.name} was pushed back to square ${target.position}!`; break;
+                case 'extra': player.extraTurn = true; message = 'Extra Turn ready after this turn!'; break;
+            }
+            playSound('buy');
+            showToast(message, 'amber');
+            shopState = { view: 'list', item: null, target: null };
+            refreshHud(item.id === 'push' ? target.id : null);
+            syncShopButton();
+            renderShop();
+        }
+
+        function showToast(message, tone) {
+            const toast = $('toast');
+            const tones = { amber: 'border-amber-400/60 text-amber-200', cyan: 'border-cyan-400/60 text-cyan-200' };
+            toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] px-5 py-3 rounded-2xl bg-slate-900 border-2 shadow-2xl text-sm font-bold text-center ${tones[tone] || tones.amber}`;
+            toast.textContent = message;
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.add('hidden'); toastTimeout = null; }, 2600);
+        }
+
+        /* ==========================================================================
+           END SCREENS (WIN / LAST STANDING / GAME OVER) AND RESET
+           ========================================================================== */
+
+        function triggerEnd(type, player) {
+            gameState.over = true;
+            clearAllTimers();
+            hideAllOverlays();
+            const isWin = type !== 'gameover';
+            playSound(isWin ? 'win' : 'lose');
+            showScreen('win-screen');
+
+            $('end-card').className = `bg-slate-900/95 rounded-3xl p-8 border-2 shadow-2xl space-y-6 ${isWin ? 'border-amber-500/40' : 'border-rose-500/40'}`;
+            $('winner-badge-icon').className = `w-20 h-20 rounded-2xl border-2 mx-auto flex items-center justify-center text-4xl shadow-xl ${isWin ? 'bg-amber-500/10 border-amber-500/40 text-amber-400' : 'bg-rose-500/10 border-rose-500/40 text-rose-400'}`;
+            $('end-icon').className = `fa-solid ${isWin ? 'fa-trophy' : 'fa-skull'}`;
+            $('end-eyebrow').className = `px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest border ${isWin ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-rose-500/20 text-rose-300 border-rose-500/30'}`;
+
+            if (type === 'win') {
+                $('end-eyebrow').textContent = 'Race Winner!';
+                $('winner-title').textContent = `${player.name} won the race!`;
+                $('end-desc').textContent = `Great vocabulary skills! You reached square 20 with ${player.score} points.`;
+            } else if (type === 'lastStanding') {
+                $('end-eyebrow').textContent = 'Last Player Standing!';
+                $('winner-title').textContent = `${player.name} wins!`;
+                $('end-desc').textContent = 'All the other players ran out of lives.';
+            } else {
+                $('end-eyebrow').textContent = 'Out of lives';
+                $('winner-title').textContent = 'Game Over';
+                $('end-desc').textContent = `${player.name} ran out of lives on square ${player.position}. Keep studying and try again!`;
+            }
+
+            renderFinalPodium(type, player);
+            renderMissedWords();
+            const rec = $('end-record');
+            rec.classList.add('hidden');
+            if (isWin) {
+                const place = saveHallOfFame(player);
+                if (place) {
+                    rec.textContent = `New Hall of Fame record! #${place} in ${GLOBAL_MODES[gameConfig.globalMode].label}`;
+                    rec.classList.remove('hidden');
+                }
+            }
+
+            if (isWin && window.confetti) {
+                confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
+            }
+        }
+
+        function confirmReset() {
+            playSound('click');
+            pauseQuestionTimer();
+            $('confirm-modal').classList.remove('hidden');
+        }
+
+        function hideResetModal() {
+            playSound('click');
+            $('confirm-modal').classList.add('hidden');
+            resumeQuestionTimer();
+        }
+
+        function confirmResetAction() {
+            $('confirm-modal').classList.add('hidden');
+            resetGame();
+        }
+
+        function resetGame() {
+            clearAllTimers();   // question interval, movement, feedback and mystery timeouts
+            hideAllOverlays();
+            gameState = {
+                players: [], currentPlayerIndex: 0, selectedTurnDifficulty: 'easy', activeQuestions: [],
+                currentQuestionIdx: 0, turnCorrectCount: 0, answerLocked: false,
+                mysterySquares: [], pendingCard: null, notice: null, over: true
+            };
+            signDeck = [];
+            recentIds = [];
+            showScreen('home-screen');
+        }
+
+        /* ==========================================================================
+           FINAL PODIUM, SPECIAL TAGS AND HALL OF FAME
+           ========================================================================== */
+
+        const accuracyOf = p => p.answered ? Math.round((p.correct / p.answered) * 100) : 0;
+
+        // Each special tag goes to one player (the best one)
+        function assignTags(players) {
+            const tags = new Map(players.map(p => [p.id, []]));
+            const sharp = players.filter(p => p.answered >= 3 && accuracyOf(p) >= 80)
+                .sort((a, b) => accuracyOf(b) - accuracyOf(a) || b.answered - a.answered)[0];
+            if (sharp) tags.get(sharp.id).push({ label: 'Sharpshooter', icon: 'fa-bullseye', cls: 'bg-emerald-500/20 text-emerald-300' });
+            const strat = players.filter(p => p.purchases >= 2).sort((a, b) => b.purchases - a.purchases)[0];
+            if (strat) tags.get(strat.id).push({ label: 'Strategist', icon: 'fa-chess-knight', cls: 'bg-indigo-500/20 text-indigo-300' });
+            return tags;
+        }
+
+        function renderFinalPodium(type, winner) {
+            const podium = $('final-podium');
+            const list = $('final-scoreboard');
+            podium.innerHTML = '';
+            list.innerHTML = '';
+
+            let ranked = [...gameState.players].sort(compareStanding);
+            if (type !== 'gameover') ranked = [winner, ...ranked.filter(p => p !== winner)]; // the winner is always #1
+            const tags = assignTags(gameState.players);
+
+            const places = [
+                { icon: 'fa-crown text-amber-400', h: 'h-24', bar: 'from-amber-500/40 to-amber-700/20 border-amber-500/50' },
+                { icon: 'fa-medal text-slate-300', h: 'h-16', bar: 'from-slate-400/30 to-slate-600/20 border-slate-400/40' },
+                { icon: 'fa-medal text-orange-400', h: 'h-12', bar: 'from-orange-500/30 to-orange-700/20 border-orange-500/40' }
+            ];
+
+            const top = ranked.slice(0, 3);
+            const order = top.length === 1 ? [0] : (top.length === 2 ? [1, 0] : [1, 0, 2]); // 2nd, 1st, 3rd
+            order.forEach(idx => {
+                const p = top[idx];
+                const pl = places[idx];
+                const col = el('div', `flex-1 min-w-0 flex flex-col items-center gap-1 ${p.eliminated ? 'opacity-60' : ''}`);
+                col.appendChild(icon(`fa-solid ${pl.icon} text-2xl`));
+                col.appendChild(el('span', `w-9 h-9 rounded-full ${p.tokenClass} flex items-center justify-center text-xs font-black`, p.emoji));
+                col.appendChild(el('span', 'text-sm font-black text-white truncate max-w-full', p.name));
+                const st = el('div', 'text-[11px] font-bold text-slate-300 space-y-0.5 text-center');
+                st.appendChild(el('div', '', `Sq ${p.position}/${gameConfig.maxBoardPosition}`));
+                st.appendChild(el('div', 'text-amber-300', `${p.score} pts`));
+                st.appendChild(el('div', '', `${accuracyOf(p)}% accuracy`));
+                col.appendChild(st);
+                const tagBox = el('div', 'flex flex-wrap justify-center gap-1');
+                tags.get(p.id).forEach(t => tagBox.appendChild(chip(t.label, t.icon, t.cls)));
+                col.appendChild(tagBox);
+                col.appendChild(el('div', `w-full ${pl.h} rounded-t-xl border-2 bg-gradient-to-b ${pl.bar} flex items-center justify-center text-2xl font-black text-white/80`, String(idx + 1)));
+                podium.appendChild(col);
+            });
+
+            ranked.slice(3).forEach((p, i) => {
+                const row = el('li', 'flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800');
+                row.appendChild(el('span', 'w-6 text-center text-xs font-black text-slate-500', String(i + 4)));
+                row.appendChild(el('span', `w-3 h-3 rounded-full ${p.bgClass} inline-block shrink-0`));
+                row.appendChild(el('span', 'flex-1 text-sm font-bold text-white truncate', p.name));
+                row.appendChild(el('span', 'text-[11px] font-bold text-slate-400', `Sq ${p.position}/${gameConfig.maxBoardPosition} · ${accuracyOf(p)}%`));
+                row.appendChild(el('span', 'text-sm font-black text-amber-300', `${p.score} pts`));
+                list.appendChild(row);
+            });
+        }
+
+        const HOF_KEY = 'vocabQuestHallOfFame';
+        let hallTab = 'easy';
+        let hallHighlight = null;
+
+        function loadHall() {
+            const empty = { easy: [], medium: [], hardcore: [] };
+            try {
+                const data = JSON.parse(localStorage.getItem(HOF_KEY) || '{}');
+                Object.keys(empty).forEach(k => { if (Array.isArray(data[k])) empty[k] = data[k]; });
+            } catch (e) { /* storage unavailable or corrupted: start empty */ }
+            return empty;
+        }
+
+        // Saves a winner in the Top 10 of the current difficulty. Returns the place (1-10) or null.
+        function saveHallOfFame(winner) {
+            const mode = gameConfig.globalMode;
+            const hall = loadHall();
+            const entry = {
+                uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                name: winner.name, score: winner.score, accuracy: accuracyOf(winner),
+                position: winner.position, players: gameState.players.length, ts: Date.now()
+            };
+            const sorted = [...hall[mode], entry].sort((a, b) => b.score - a.score || b.accuracy - a.accuracy || a.ts - b.ts);
+            hall[mode] = sorted.slice(0, 10);
+            const place = hall[mode].findIndex(e => e.uid === entry.uid) + 1;
+            try {
+                localStorage.setItem(HOF_KEY, JSON.stringify(hall));
+            } catch (e) { return null; }
+            if (place) hallHighlight = entry.uid;
+            return place || null;
+        }
+
+        function openLeaderboard() {
+            playSound('click');
+            pauseQuestionTimer(); // never let the clock run behind the modal
+            hallTab = gameConfig.globalMode || hallTab;
+            renderLeaderboard();
+            $('leaderboard-modal').classList.remove('hidden');
+        }
+
+        function closeLeaderboard() {
+            playSound('click');
+            $('leaderboard-modal').classList.add('hidden');
+            resumeQuestionTimer();
+        }
+
+        function selectLeaderboardTab(mode) {
+            playSound('click');
+            hallTab = mode;
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const tabs = $('lb-tabs');
+            tabs.innerHTML = '';
+            Object.keys(GLOBAL_MODES).forEach(m => {
+                const on = m === hallTab;
+                const t = el('button', `py-2 rounded-xl border-2 text-xs font-black transition ${on ? modeOnStyles[m] + ' text-white' : 'border-slate-800 bg-slate-950/50 text-slate-400 hover:border-slate-700'}`, GLOBAL_MODES[m].label);
+                t.setAttribute('role', 'tab');
+                t.setAttribute('aria-selected', String(on));
+                t.onclick = () => selectLeaderboardTab(m);
+                tabs.appendChild(t);
+            });
+
+            const list = $('lb-list');
+            list.innerHTML = '';
+            const entries = loadHall()[hallTab];
+            if (!entries.length) {
+                const empty = el('li', 'text-center text-sm text-slate-400 py-8');
+                empty.appendChild(icon('fa-solid fa-trophy text-3xl text-slate-700 block mb-2'));
+                empty.append(`No ${GLOBAL_MODES[hallTab].label} winners yet. Be the first!`);
+                list.appendChild(empty);
+                return;
+            }
+            entries.forEach((e, i) => {
+                const medal = i === 0 ? 'text-amber-400' : (i === 1 ? 'text-slate-300' : (i === 2 ? 'text-orange-400' : 'text-slate-500'));
+                const row = el('li', `flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-950 border-2 ${e.uid === hallHighlight ? 'border-amber-400/70' : 'border-slate-800'}`);
+                const rank = el('span', `w-8 text-center text-sm font-black ${medal}`);
+                if (i < 3) rank.appendChild(icon(`fa-solid ${i === 0 ? 'fa-crown' : 'fa-medal'}`));
+                else rank.textContent = `#${i + 1}`;
+                const info = el('div', 'flex-1 min-w-0');
+                info.appendChild(el('div', 'text-sm font-bold text-white truncate', e.name));
+                const date = new Date(e.ts).toLocaleDateString();
+                info.appendChild(el('div', 'text-[10px] font-bold text-slate-500', `${e.accuracy}% accuracy · ${e.players} player${e.players > 1 ? 's' : ''} · ${date}`));
+                row.append(rank, info, el('span', 'text-sm font-black text-amber-300', `${e.score} pts`));
+                list.appendChild(row);
+            });
+        }
+
+        /* ==========================================================================
+           EXTRAS: PRONUNCIATION, MISSED WORDS, SCREEN SHAKE, KEYBOARD SHORTCUTS
+           ========================================================================== */
+
+        function speak(text) {
+            if (!window.speechSynthesis) return;
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.9;
+            speechSynthesis.speak(u);
+        }
+
+        function shakeScreen() {
+            const gs = $('game-screen');
+            gs.classList.remove('screen-shake');
+            void gs.offsetWidth;
+            gs.classList.add('screen-shake');
+        }
+
+        // Remembers which vocabulary words were missed during the match
+        function recordMiss(q) {
+            const set = (gameState.missedWords = gameState.missedWords || new Set());
+            const words = q.kind === 'matching' ? q.pairs.map(p => p.concept) : [q.kind === 'word' ? q.shown : q.answer];
+            words.forEach(w => set.add(w.toLowerCase()));
+        }
+
+        function renderMissedWords() {
+            const box = $('end-missed');
+            box.innerHTML = '';
+            const missed = [...(gameState.missedWords || [])]
+                .map(w => vocabList.find(v => v.word.toLowerCase() === w)).filter(Boolean);
+            box.classList.toggle('hidden', !missed.length);
+            if (!missed.length) return;
+            box.appendChild(el('h3', 'text-xs font-black uppercase tracking-widest text-slate-400', 'Words to review'));
+            missed.forEach(v => {
+                const row = el('div', 'flex items-start gap-3 px-3 py-2 rounded-xl bg-slate-950 border border-rose-500/30');
+                const info = el('div', 'flex-1 min-w-0');
+                info.appendChild(el('div', 'text-sm font-black text-white', v.word));
+                info.appendChild(el('div', 'text-[11px] text-slate-400', v.meaning));
+                const b = el('button', 'w-8 h-8 shrink-0 rounded-lg bg-slate-800 text-teal-300 hover:bg-slate-700');
+                b.appendChild(icon('fa-solid fa-volume-high'));
+                b.setAttribute('aria-label', `Listen to ${v.word}`);
+                b.onclick = () => speak(v.word);
+                row.append(info, b);
+                box.appendChild(row);
+            });
+        }
+
+        // Keys 1-4 answer multiple-choice questions
+        document.addEventListener('keydown', e => {
+            if (!['1', '2', '3', '4'].includes(e.key) || e.target.matches('input, select, textarea')) return;
+            if ($('question-panel').classList.contains('hidden') || gameState.answerLocked) return;
+            const grid = $('options-grid');
+            if (grid.querySelector('select')) return;
+            const btn = grid.querySelectorAll('button')[Number(e.key) - 1];
+            if (btn) btn.click();
+        });
+
+        /* ==========================================================================
+           SOUND (one shared synth, unlocked on the first user gesture)
+           ========================================================================== */
+
+        let synth = null;
+
+        const SOUNDS = {
+            click:   [['C5', '32n', 0]],
+            correct: [['G5', '16n', 0], ['C6', '8n', 0.1]],
+            wrong:   [['G3', '8n', 0], ['E3', '8n', 0.12]],
+            win:     [['C5', '8n', 0], ['E5', '8n', 0.15], ['G5', '4n', 0.3]],
+            lose:    [['E4', '8n', 0], ['C4', '8n', 0.18], ['A3', '4n', 0.36]],
+            tick:    [['A5', '64n', 0]],
+            warn:    [['E5', '16n', 0], ['E5', '16n', 0.15]],
+            buy:     [['E5', '32n', 0], ['A5', '16n', 0.07], ['C6', '8n', 0.14]],
+            mystery: [['C5', '16n', 0], ['E5', '16n', 0.08], ['G5', '16n', 0.16], ['B5', '8n', 0.24]]
+        };
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            $('sound-icon').className = soundEnabled ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark";
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !window.Tone) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start().catch(() => {});
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -10;
+                }
+                const now = Tone.now();
+                (SOUNDS[type] || []).forEach(([note, dur, offset]) => synth.triggerAttackRelease(note, dur, now + offset));
+            } catch (e) {
+                // Silent fallback if the browser blocks audio before interaction
+            }
+        }
+
+        /* ==========================================================================
+           INIT
+           ========================================================================== */
+
+        document.querySelectorAll('.sign-count').forEach(node => node.innerText = vocabList.length);
+        document.addEventListener('pointerdown', () => {
+            try { if (window.Tone && Tone.context.state !== 'running') Tone.start().catch(() => {}); } catch (e) {}
+        }, { once: true });
+        showScreen('home-screen');
+        window.addEventListener('resize', () => {
+            if (!$('game-screen').classList.contains('hidden')) renderBoard();
+        });
+    </script>
+<script>
+/* ===== SECOND BATCH: dice, themes, lifelines, new questions, duels, smart review, music, flashcards, achievements, events, modes, light theme ===== */
+(() => {
+const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const SV = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const curQ = () => gameState.activeQuestions[gameState.currentQuestionIdx].target;
+const NEW = ['cloze', 'order', 'type'];
+const vq = { theme: 'classic', mode: 'classic', turns: 0, eventUntil: 0, clock: null, bd: null };
+function updEvent() {
+  let b = $('vq-event'); const g = $('game-screen');
+  if (!vq.bd || gameState.over || g.classList.contains('hidden') || vq.turns >= vq.bd.u) { b && b.remove(); g.classList.remove('vq-event'); return; }
+  const left = Math.ceil((vq.bd.u - vq.turns) / gameState.players.length);
+  if (!b) { b = el('div', 'fixed top-3 left-3 z-[60] px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs shadow-lg'); b.id = 'vq-event'; document.body.appendChild(b); }
+  b.innerHTML = `<i class="fa-solid fa-bolt mr-1"></i>Event: ${vq.bd.t}${vq.bd.c ? ` · ${left} round${left > 1 ? 's' : ''} left` : ''}`; g.classList.add('vq-event');
+}
+
+/* ---- New questions (ids 82+) ---- */
+const S = [
+ ['She is very ___ and has worked here for ten years.', 'Experienced'], ['My new boss is ___; I feel nervous around her.', 'Intimidating'],
+ ['Our manager is ___, so nobody feels stressed.', 'Laid-back'], ['A ___ teammate offers help when you need it.', 'Supportive'],
+ ['I feel ___ about my talk because I practiced a lot.', 'Confident'], ['This project is ___, but I enjoy hard problems.', 'Challenging'],
+ ['Remember to ___ your files in case the computer breaks.', 'Back up'], ['We will ___ the plan again before the meeting.', 'Go over'],
+ ['Please ___ this email to the whole team.', 'Forward'], ['You can ___ the photo to the message.', 'Attach'],
+ ['Click here to ___ the app to your phone.', 'Download'], ['We always ___ paper, so we need to order more.', 'Run out of']
+];
+(() => {
+  let id = 82; const pool = S.map(s => s[1]);
+  const cat = w => (vocabList.find(v => v.word.toLowerCase() === w.toLowerCase()) || {}).cat || 'Work & Co-workers';
+  S.forEach(([sen, w]) => {
+    const opts = shuffle([w, ...shuffle(pool.filter(x => x !== w)).slice(0, 3)]);
+    questionsDatabase.push({ id: id++, kind: 'cloze', cat: cat(w), shown: sen, options: opts, answer: w, w });
+    questionsDatabase.push({ id: id++, kind: 'order', cat: cat(w), shown: sen.replace('___', w.toLowerCase() === w ? w : w[0].toLowerCase() + w.slice(1)), answer: w, w });
+    const v = vocabList.find(x => x.word.toLowerCase() === w.toLowerCase());
+    if (v) questionsDatabase.push({ id: id++, kind: 'type', cat: v.cat, shown: v.meaning, answer: v.word, w });
+  });
+})();
+
+function customRender(q) {
+  gameState.answerLocked = false;
+  $('question-progress-label').innerText = `Question ${gameState.currentQuestionIdx + 1} of ${gameState.activeQuestions.length}`;
+  $('question-mode-badge').innerText = q.cat;
+  $('question-title').innerText = { cloze: 'Complete the sentence', order: 'Put the words in order', type: 'Type the word' }[q.kind];
+  const d = $('question-display-area'), g = $('options-grid'); d.innerHTML = ''; g.innerHTML = '';
+  const card = el('div', 'question-card-enter px-6 py-5 bg-slate-800 border-2 border-teal-500/40 rounded-2xl text-center max-w-xl text-lg font-bold text-white',
+    q.kind === 'order' ? 'Tap the words to build the sentence' : q.shown);
+  d.appendChild(card);
+  g.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2';
+  if (q.kind === 'cloze') {
+    q.options.forEach(o => { const b = el('button', 'p-4 bg-slate-800/90 hover:bg-slate-700 border-2 border-slate-700 hover:border-teal-400 rounded-2xl font-bold text-slate-100 text-left', o); b.onclick = () => handleAnswer(o === q.answer, b); g.appendChild(b); });
+  } else if (q.kind === 'type') {
+    g.className = 'grid grid-cols-1 gap-3 pt-2';
+    const hint = q.answer.replace(/[A-Za-z]/g, (c, i) => i === 0 ? c : '_').split('').join(' ');
+    g.appendChild(el('p', 'text-center text-2xl font-black tracking-widest text-amber-300', hint));
+    const inp = el('input', 'w-full p-3 rounded-xl bg-slate-950 border-2 border-slate-700 text-white text-center'); inp.placeholder = 'Type here...'; inp.autocomplete = 'off';
+    const ok = el('button', 'w-full py-3 bg-teal-400 text-slate-950 font-black rounded-xl', 'Check');
+    ok.onclick = () => handleAnswer(normalizeText(inp.value) === normalizeText(q.answer), ok);
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
+    g.append(inp, ok); setTimeout(() => inp.focus(), 50);
+  } else {
+    g.className = 'grid grid-cols-1 gap-3 pt-2';
+    const built = el('div', 'min-h-[3rem] p-3 rounded-xl bg-slate-950 border-2 border-dashed border-slate-600 flex flex-wrap gap-2');
+    const bank = el('div', 'flex flex-wrap gap-2 justify-center'); const picked = [];
+    shuffle(q.shown.replace(/[.]$/, '').split(' ')).forEach(w => {
+      const c = el('button', 'px-3 py-2 rounded-lg bg-slate-700 text-white font-bold', w);
+      c.onclick = () => { if (c.parentElement === bank) { built.appendChild(c); picked.push(c); } else { bank.appendChild(c); picked.splice(picked.indexOf(c), 1); } ok.disabled = bank.children.length > 0; };
+      bank.appendChild(c);
+    });
+    const ok = el('button', 'w-full py-3 bg-teal-400 text-slate-950 font-black rounded-xl disabled:opacity-50', 'Check'); ok.disabled = true;
+    ok.onclick = () => handleAnswer(normalizeText([...built.children].map(c => c.textContent).join(' ')) === normalizeText(q.shown.replace(/[.]$/, '')), ok);
+    g.append(built, bank, ok);
+  }
+}
+
+/* ---- Lifelines (shop) ---- */
+SHOP_ITEMS.push(
+  { id: 'fifty', name: '50/50', cost: 6, icon: 'fa-divide', iconBox: 'bg-violet-500/20 text-violet-300', desc: 'Removes two wrong options on one question.' },
+  { id: 'skipq', name: 'Skip Question', cost: 8, icon: 'fa-forward-step', iconBox: 'bg-lime-500/20 text-lime-300', desc: 'Swap the current question for a new one.' },
+  { id: 'time', name: '+10 seconds', cost: 5, icon: 'fa-clock', iconBox: 'bg-yellow-500/20 text-yellow-300', desc: 'Adds 10 seconds to the timer (timed modes).' });
+const inv = p => p.inv || (p.inv = { fifty: 0, skipq: 0, time: 0 });
+function lifeBar() {
+  let b = $('vq-life'); if (!b) { b = el('div', 'flex flex-wrap gap-2 justify-center'); b.id = 'vq-life'; $('options-grid').insertAdjacentElement('beforebegin', b); }
+  b.innerHTML = ''; const I = inv(curPlayer());
+  [['fifty', '50/50'], ['skipq', 'Skip'], ['time', '+10s']].forEach(([k, t]) => {
+    if (!I[k]) return;
+    const bt = el('button', 'px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-black border border-amber-500/40', `${t} x${I[k]}`);
+    bt.onclick = () => useLife(k); b.appendChild(bt);
+  });
+}
+function useLife(k) {
+  if (gameState.answerLocked) return; const q = curQ(), I = inv(curPlayer());
+  if (k === 'fifty') {
+    if (!q.options || q.kind === 'matching') return showToast('50/50 needs a multiple-choice question', 'cyan');
+    const wrong = [...$('options-grid').querySelectorAll('button')].filter(b => !b.textContent.trim().endsWith(q.answer));
+    shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.style.opacity = '.25'; });
+  } else if (k === 'skipq') {
+    gameState.activeQuestions[gameState.currentQuestionIdx].target = drawTargets(1)[0]; stopQuestionTimer(); loadCurrentQuestion();
+  } else {
+    if (!questionTimer.totalMs) return showToast('No timer in this mode', 'cyan');
+    if (questionTimer.running) questionTimer.endAt += 10000; else questionTimer.remainingMs += 10000;
+    questionTimer.totalMs += 10000;
+  }
+  I[k]--; playSound('buy'); lifeBar();
+}
+purchase = (orig => function (item) {
+  const p = curPlayer(), before = p.score;
+  if (['fifty', 'skipq', 'time'].includes(item.id)) {
+    if (!shopAvailability(item).ok) return orig(item);
+    p.score -= item.cost; p.purchases++; inv(p)[item.id]++; playSound('buy'); showToast(`${item.name} added!`, 'amber');
+    shopState = { view: 'list', item: null, target: null }; refreshHud(); syncShopButton(); renderShop(); return;
+  }
+  orig(item);
+})(purchase);
+renderQuestion = (orig => function () {
+  const q = curQ(); NEW.includes(q.kind) ? customRender(q) : orig(); lifeBar();
+})(renderQuestion);
+
+/* ---- Dice ---- */
+evaluateTurnSuccess = function () {
+  const p = curPlayer(), base = TURN_MODES[gameState.selectedTurnDifficulty].steps;
+  showTurnFeedback(true, 'Great Turn!', `You answered ${gameState.turnCorrectCount} of ${gameState.activeQuestions.length} correctly. Roll the dice!`);
+  $('next-turn-button').disabled = true;
+  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/80 flex items-center justify-center'); const dice = el('div', 'w-32 h-32 rounded-3xl bg-white text-slate-900 text-7xl font-black flex items-center justify-center shadow-2xl'); dice.innerHTML = '<i class="fa-solid fa-dice"></i>';
+  ov.appendChild(dice); document.body.appendChild(ov);
+  const final = base + (Math.random() < 0.5 ? 0 : 1); let n = 0;
+  const spin = setInterval(() => {
+    dice.textContent = n < 11 ? base + randInt(0, 1) : final; dice.style.transform = `rotate(${n * 40}deg)`; playSound('tick');
+    if (++n > 11) { clearInterval(spin); dice.style.transform = 'rotate(0)'; dice.classList.add('feedback-pop'); }
+  }, 90);
+  setTimeout(() => {
+    ov.remove(); const steps = Math.min(final, gameConfig.maxBoardPosition - p.position);
+    $('feedback-desc').textContent = `You rolled a ${final}. Move ${steps} square(s).`;
+    movePlayer(p, steps, () => afterMove(p, true));
+  }, 1900);
+};
+
+/* ---- Smart review (per player, saved) ---- */
+recordMiss = (orig => function (q) {
+  orig(q); const f = LS('vq_fails', {}), n = curPlayer().name, w = (q.w || q.answer || '').toString().toLowerCase();
+  if (q.kind === 'matching') q.pairs.forEach(x => { (f[n] = f[n] || {})[x.concept.toLowerCase()] = ((f[n] || {})[x.concept.toLowerCase()] || 0) + 1; });
+  else if (w) (f[n] = f[n] || {})[w] = ((f[n] || {})[w] || 0) + 1; SV('vq_fails', f);
+})(recordMiss);
+drawTargets = (orig => function (n) {
+  const out = orig(n), f = (LS('vq_fails', {}))[(curPlayer() || {}).name] || {}, ws = Object.keys(f);
+  return out.map(q => {
+    if (!ws.length || Math.random() > 0.35) return q;
+    const w = ws.sort((a, b) => f[b] - f[a])[randInt(0, Math.min(2, ws.length - 1))];
+    const c = questionsDatabase.filter(x => x.kind !== 'matching' && (x.w || x.answer || '').toLowerCase() === w && x.id !== q.id);
+    return c.length ? c[randInt(0, c.length - 1)] : q;
+  });
+})(drawTargets);
+
+/* ---- Tracking, achievements, progress ---- */
+const ACH = { streak10: ['fa-fire', '10 correct in a row'], winHard: ['fa-skull', 'Win on Hardcore'], flawless: ['fa-shield-halved', 'Win without losing a life'], firstWin: ['fa-trophy', 'First win'], games5: ['fa-gamepad', 'Play 5 games'] };
+const prog = () => LS('vq_prog', { xp: 0, games: 0, wins: 0, ach: [] });
+finishQuestion = (orig => function (ok, el_, t) {
+  const p = curPlayer(), b = p.lives; orig(ok, el_, t); p.best = Math.max(p.best || 0, p.streak); if (p.lives < b) p.lost = true;
+})(finishQuestion);
+triggerEnd = (orig => function (type, player) {
+  clearInterval(vq.clock); orig(type, player); updEvent();
+  const P = prog(), win = type !== 'gameover', got = [];
+  P.games++; P.xp += (player ? player.score + player.correct * 2 : 0) + (win ? 20 : 0); if (win) P.wins++;
+  const add = k => { if (!P.ach.includes(k)) { P.ach.push(k); got.push(ACH[k][1]); } };
+  if (gameState.players.some(p => (p.best || 0) >= 10)) add('streak10');
+  if (win && player) { add('firstWin'); if (gameConfig.globalMode === 'hardcore') add('winHard'); if (!player.lost) add('flawless'); }
+  if (P.games >= 5) add('games5'); SV('vq_prog', P); renderProg();
+  if (got.length) setTimeout(() => showToast('Achievement: ' + got.join(' · '), 'amber'), 1500);
+})(triggerEnd);
+
+/* ---- Events, modes, themes ---- */
+passTurnToNextPlayer = (orig => function () {
+  orig(); if (gameState.over) return; const n = gameState.players.length; vq.turns++;
+  if (vq.turns >= vq.eventUntil && POINTS.normal !== 3) { POINTS.normal = 3; POINTS.matching = 6; }
+  if (vq.turns % (n * 3) === 0) {
+    const al = alivePlayers(), e = randInt(0, 2);
+    if (e === 0) { POINTS.normal = 6; POINTS.matching = 12; vq.eventUntil = vq.turns + n * 2; vq.bd = { t: 'Double points', u: vq.eventUntil, c: 1 }; showToast('EVENT: double points for 2 rounds!', 'amber'); }
+    else if (e === 1) { const last = [...al].sort(compareStanding).pop(); last.position = Math.min(19, last.position + 1); vq.bd = { t: `${last.name} got a free square`, u: vq.turns + n }; showToast(`EVENT: ${last.name} gets a free square!`, 'amber'); refreshHud(last.id); }
+    else { al.forEach(p => p.lives = Math.min(maxLives(), p.lives + 1)); vq.bd = { t: 'Everyone healed 1 life', u: vq.turns + n }; showToast('EVENT: everyone heals 1 life!', 'amber'); refreshHud(); }
+    playSound('buy');
+  }
+  updEvent();
+})(passTurnToNextPlayer);
+startGame = (orig => function () {
+  orig(); if (!gameState.players.length) return;
+  vq.turns = 0; vq.eventUntil = 0; vq.bd = null; updEvent(); POINTS.normal = 3; POINTS.matching = 6; document.body.dataset.theme = vq.theme; clearInterval(vq.clock);
+  if (vq.mode === 'sudden') gameState.players.forEach(p => p.lives = 1);
+  if (vq.mode === 'time') {
+    let left = 180; const b = el('div', 'fixed top-3 left-1/2 -translate-x-1/2 z-[60] px-4 py-1 rounded-full bg-rose-600 text-white font-black'); b.id = 'vq-clock'; $('vq-clock')?.remove(); document.body.appendChild(b);
+    vq.clock = setInterval(() => {
+      b.innerHTML = `<i class="fa-solid fa-stopwatch mr-1"></i>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (--left < 0) { clearInterval(vq.clock); b.remove(); if (!gameState.over) triggerEnd('win', [...alivePlayers()].sort(compareStanding)[0]); }
+    }, 1000);
+  }
+  refreshHud();
+})(startGame);
+
+/* ---- Duel ---- */
+function duel() {
+  const me = curPlayer(), rivals = alivePlayers().filter(p => p !== me);
+  if (!rivals.length) return showToast('Duels need 2+ players', 'cyan');
+  if ((me.duels || 0) >= 2) return showToast('2 duels per game', 'cyan');
+  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/90 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-lg bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-6 space-y-4 text-center'); ov.appendChild(box); document.body.appendChild(ov);
+  const done = () => ov.remove();
+  box.innerHTML = '<h3 class="text-2xl font-black text-white"><i class="fa-solid fa-hand-fist mr-2"></i>Duel! Choose a rival</h3>';
+  rivals.forEach(r => { const b = el('button', 'w-full p-3 rounded-xl bg-slate-800 text-white font-bold', `${r.emoji} ${r.name}`); b.onclick = () => start(r); box.appendChild(b); });
+  const x = el('button', 'text-slate-400 text-sm', 'Cancel'); x.onclick = done; box.appendChild(x);
+  function start(r) {
+    me.duels = (me.duels || 0) + 1; const q = shuffle(questionsDatabase.filter(z => z.options))[0], res = [];
+    const turn = (p, i) => {
+      box.innerHTML = `<h3 class="text-xl font-black text-white">${p.emoji} ${p.name}'s turn</h3><p class="text-slate-300 font-bold">${q.shown}</p>`; const t0 = Date.now();
+      shuffle(q.options).forEach(o => { const b = el('button', 'w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold', o); b.onclick = () => { res.push({ p, ok: o === q.answer, t: Date.now() - t0 }); i ? end() : turn(r, 1); }; box.appendChild(b); });
+    };
+    const end = () => {
+      const w = res.filter(z => z.ok).sort((a, b) => a.t - b.t)[0];
+      if (w) { w.p.score += 4; if (window.confetti) confetti({ particleCount: 60, spread: 70 }); }
+      box.innerHTML = `<h3 class="text-2xl font-black text-white">${w ? `${w.p.emoji} ${w.p.name} wins +4 pts!` : 'Nobody got it right!'}</h3><p class="text-slate-300">Answer: ${q.answer}</p>`;
+      const c = el('button', 'px-6 py-2 rounded-xl bg-teal-400 text-slate-950 font-black', 'Continue'); c.onclick = () => { done(); refreshHud(); }; box.appendChild(c);
+    };
+    turn(me, 0);
+  }
+}
+updateTurnHeader = (orig => function () {
+  orig(); const pnl = $('turn-difficulty-panel'); if (!pnl || $('vq-duel')) return;
+  const b = el('button', 'w-full mt-3 py-2 rounded-xl bg-rose-500/20 text-rose-200 font-black border border-rose-500/40', ''); b.innerHTML = '<i class="fa-solid fa-hand-fist mr-2"></i>Duel a rival (+4 pts to the fastest)'; b.id = 'vq-duel'; b.onclick = duel; pnl.appendChild(b);
+})(updateTurnHeader);
+
+/* ---- Music (Tone.js), speeds up when the timer is low ---- */
+let music = null;
+async function toggleMusic() {
+  if (!window.Tone) return;
+  if (music) { Tone.Transport.stop(); music.dispose(); music = null; $('vq-mus').style.opacity = '.5'; return; }
+  await Tone.start(); music = new Tone.PolySynth(Tone.Synth, { volume: -24, oscillator: { type: 'triangle' } }).toDestination();
+  const notes = ['C4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'F4'];
+  new Tone.Sequence((t, n) => music && music.triggerAttackRelease(n, '8n', t), notes, '8n').start(0);
+  Tone.Transport.bpm.value = 90; Tone.Transport.start(); $('vq-mus').style.opacity = '1';
+}
+updateTimerUI = (orig => function (r, s) { orig(r, s); if (music) Tone.Transport.bpm.value = s <= 8 ? 150 : 90; })(updateTimerUI);
+
+/* ---- Flashcards ---- */
+function flash() {
+  let hardOnly = false, i = 0, back = false;
+  const ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/95 flex items-center justify-center p-4'), box = el('div', 'w-full max-w-md space-y-4 text-center'); ov.appendChild(box); document.body.appendChild(ov);
+  const draw = () => {
+    const H = LS('vq_hard', []), list = vocabList.filter(v => !hardOnly || H.includes(v.word)); box.innerHTML = '';
+    if (!list.length) { box.appendChild(el('p', 'text-white font-bold', 'No hard words marked yet.')); } else {
+      i = (i + list.length) % list.length; const v = list[i];
+      const c = el('div', 'min-h-[12rem] p-6 rounded-3xl bg-slate-800 border-2 border-indigo-400/50 flex flex-col items-center justify-center gap-2 cursor-pointer');
+      c.innerHTML = back ? `<span class="text-slate-100 font-bold">${v.meaning}</span>` : `<span class="text-xs text-indigo-300 font-black uppercase">${v.cat}</span><span class="text-3xl font-black text-white">${v.word}</span>`;
+      c.onclick = () => { back = !back; draw(); }; box.append(c, el('p', 'text-xs text-slate-400', `${i + 1} / ${list.length} · tap card to flip`));
+      const row = el('div', 'flex gap-2 justify-center flex-wrap');
+      [['<i class="fa-solid fa-chevron-left"></i>', () => { i--; back = false; }], ['<i class="fa-solid fa-volume-high"></i>', () => speak(v.word)], [`<i class="fa-${H.includes(v.word) ? 'solid' : 'regular'} fa-star text-amber-300"></i> Hard`, () => { SV('vq_hard', H.includes(v.word) ? H.filter(x => x !== v.word) : [...H, v.word]); }], ['<i class="fa-solid fa-chevron-right"></i>', () => { i++; back = false; }]]
+        .forEach(([t, f]) => { const b = el('button', 'px-4 py-2 rounded-xl bg-slate-700 text-white font-black'); b.innerHTML = t; b.onclick = () => { f(); draw(); }; row.appendChild(b); }); box.appendChild(row);
+    }
+    const f = el('button', 'text-sm text-amber-300 font-bold', hardOnly ? 'Show all words' : 'Only hard words'); f.onclick = () => { hardOnly = !hardOnly; i = 0; draw(); };
+    const x = el('button', 'block mx-auto text-slate-400 text-sm', 'Close'); x.onclick = () => ov.remove(); box.append(f, x);
+  };
+  draw();
+}
+
+/* ---- UI: home panel, setup options, floating buttons, themes, light mode ---- */
+function renderProg() {
+  const P = prog(), lvl = Math.floor(P.xp / 100) + 1; let box = $('vq-prog');
+  if (!box) { box = el('div', 'p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3'); box.id = 'vq-prog'; $('home-screen').appendChild(box); }
+  box.innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-white flex items-center gap-2"><i class="fa-solid fa-medal text-amber-300"></i>Level ${lvl}</span><span class="text-xs text-slate-400">${P.xp % 100}/100 XP · ${P.wins} wins</span></div>
+   <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-teal-400" style="width:${P.xp % 100}%"></div></div>
+   <div class="flex flex-wrap gap-2 text-xs">${Object.keys(ACH).map(k => `<span class="px-2 py-1 rounded-lg ${P.ach.includes(k) ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-800 text-slate-600'}" title="${ACH[k][1]}"><i class="fa-solid ${ACH[k][0]} mr-1"></i>${ACH[k][1]}</span>`).join('')}</div>`;
+  const fb = el('button', 'w-full py-2 rounded-xl bg-indigo-500/20 text-indigo-200 font-black border border-indigo-500/40 flex items-center justify-center gap-2'); fb.innerHTML = '<i class="fa-solid fa-clone"></i> Flashcards'; fb.onclick = flash; box.appendChild(fb);
+}
+function setupUI() {
+  const anchor = $('player-name-field-1').parentElement.parentElement; if ($('vq-opts')) return;
+  const mk = (id, label, opts) => `<label class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">${label}</label><select id="${id}" class="w-full p-3 rounded-xl bg-slate-950 border-2 border-slate-800 text-white text-sm">${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+  const d = el('div', 'space-y-2'); d.id = 'vq-opts';
+  d.innerHTML = mk('vq-theme', 'Board theme', [['classic', 'Classic wood'], ['jungle', 'Jungle'], ['space', 'Space'], ['city', 'City']]) + mk('vq-mode', 'Game mode', [['classic', 'Classic race'], ['sudden', 'Sudden death (1 life)'], ['time', 'Time attack (3 min)']]);
+  anchor.insertAdjacentElement('afterend', d);
+  $('vq-theme').onchange = e => vq.theme = e.target.value; $('vq-mode').onchange = e => vq.mode = e.target.value;
+}
+const css = el('style'); css.textContent = `
+body[data-theme=jungle] .wood-board-container{background:linear-gradient(135deg,#14532d,#052e16)!important;border-color:#166534!important}
+body[data-theme=jungle] .wood-board-inner{background:#052e16!important}
+body[data-theme=jungle] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#166534,#052e16)!important;border-color:#22c55e!important}
+body[data-theme=space] .wood-board-container{background:linear-gradient(135deg,#1e1b4b,#020617)!important;border-color:#4c1d95!important}
+body[data-theme=space] .wood-board-inner{background:#020617!important}
+body[data-theme=space] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#312e81,#0f0a2e)!important;border-color:#a78bfa!important}
+body[data-theme=city] .wood-board-container{background:linear-gradient(135deg,#334155,#0f172a)!important;border-color:#f97316!important}
+body[data-theme=city] .wood-board-inner{background:#1e293b!important}
+body[data-theme=city] .board-cell:not(.cell-start):not(.cell-finish):not(.cell-special){background:linear-gradient(145deg,#475569,#1e293b)!important;border-color:#fb923c!important}
+@keyframes vqglow{0%,100%{box-shadow:0 0 6px #818cf8}50%{box-shadow:0 0 22px #c4b5fd}}.board-cell.cell-special{animation:vqglow 1.6s infinite}
+#game-screen.vq-event{box-shadow:inset 0 0 0 3px #fbbf24,inset 0 0 40px rgba(251,191,36,.2);border-radius:1.5rem}
+html.light{filter:invert(1) hue-rotate(180deg)}html.light .player-token,html.light canvas,html.light #vq-fab{filter:invert(1) hue-rotate(180deg)}`;
+document.head.appendChild(css);
+const fab = el('div', 'fixed bottom-4 right-4 z-[60] flex gap-2'); fab.id = 'vq-fab';
+const fb = (t, id, f) => { const b = el('button', 'w-11 h-11 rounded-full bg-slate-800 border-2 border-slate-600 text-lg text-slate-100'); b.innerHTML = t; if (id) b.id = id; b.onclick = f; b.style.opacity = '.5'; fab.appendChild(b); return b; };
+fb('<i class="fa-solid fa-music"></i>', 'vq-mus', toggleMusic);
+fb('<i class="fa-solid fa-circle-half-stroke"></i>', 'vq-light', () => { document.documentElement.classList.toggle('light'); SV('vq_light', document.documentElement.classList.contains('light')); }).style.opacity = '1';
+document.body.appendChild(fab); if (LS('vq_light', false)) document.documentElement.classList.add('light');
+showScreen = (orig => function (id) { orig(id); updEvent(); if (id !== 'game-screen') { clearInterval(vq.clock); $('vq-clock')?.remove(); } })(showScreen);
+showSetup = (orig => function () { orig(); setupUI(); })(showSetup);
+renderProg();
+})();
+
+</script>
+</body>
+</html>
