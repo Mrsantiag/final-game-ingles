@@ -250,7 +250,29 @@
                 transition-duration: 0.01ms !important;
             }
         }
-    </style>
+    /* ===== Responsive game layout v2: players on top, actions left, board right ===== */
+#game-screen:not(.hidden){display:flex;flex-direction:column;gap:.75rem}
+#game-screen>*{margin:0!important}
+#game-screen>.wood-board-container{order:1}
+#game-screen>#turn-difficulty-panel,#game-screen>#turn-feedback-panel,#game-screen>#question-panel{order:2}
+#game-screen:has(#question-panel:not(.hidden))>.wood-board-container{order:3}
+#players-status-bar{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;width:100%}
+#players-status-bar>*{min-width:0!important}
+@media(min-width:1024px){
+  main,header>div,footer>div{max-width:1680px!important}
+  #game-screen:not(.hidden){display:grid;grid-template-columns:minmax(380px,.7fr) minmax(0,1.3fr);column-gap:1.25rem;row-gap:.75rem;align-items:start}
+  #game-screen>*{order:0!important}
+  #game-screen>:first-child{grid-column:1/-1;flex-wrap:nowrap;align-items:stretch;gap:1rem;padding:.75rem 1rem}
+  #game-screen>:first-child>:first-child{flex:0 0 auto}
+  #players-status-bar{flex:1;width:auto;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  #game-screen>.wood-board-container{grid-column:2;grid-row:2/span 3;align-self:stretch;display:flex}
+  .wood-board-inner{flex:1;display:flex;flex-direction:column;justify-content:center}
+  #game-screen>#turn-difficulty-panel,#game-screen>#question-panel,#game-screen>#turn-feedback-panel{grid-column:1;padding:1rem}
+  #turn-difficulty-panel .grid.sm\:grid-cols-3{grid-template-columns:1fr;gap:.5rem;padding-top:.25rem}
+  #turn-difficulty-panel .grid.sm\:grid-cols-3>button{padding:.75rem 1rem}
+}
+@media(min-width:1536px){#game-screen:not(.hidden){grid-template-columns:minmax(440px,.62fr) minmax(0,1.38fr)}}
+</style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col justify-between selection:bg-teal-500 selection:text-slate-950">
 
@@ -500,7 +522,7 @@
                             <i class="fa-solid fa-dice-d20 text-lg"></i>
                             <span>Vocabulary Board (Squares 0 to 20)</span>
                         </span>
-                        <span class="text-slate-400 hidden sm:inline">Snake-shaped path</span>
+                        <span class="text-teal-300 flex items-center gap-1.5"><i class="fa-solid fa-route"></i>Follow the arrows: START to FINISH</span>
                     </div>
                     
                     <!-- Layout Serpenteante del Tablero (21 casillas de 0 a 20) -->
@@ -2513,7 +2535,7 @@
 
             // Desktop (7 columns, snake order):
             // Row 0: 0..6 | Row 1: 13..7 | Row 2: 14..20
-            const snakeOrderMobile = Array.from({ length: 21 }, (_, i) => i);
+            const snakeOrderMobile = [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12, 16, 17, 18, 19, 20]; // snake in 4 columns
             const snakeOrderDesktop = [
                 0, 1, 2, 3, 4, 5, 6,
                 13, 12, 11, 10, 9, 8, 7,
@@ -2531,7 +2553,7 @@
                 if (isStart) cellClass += " cell-start";
                 else if (isFinish) cellClass += " cell-finish";
                 else if (isMystery) cellClass += " cell-mystery";
-                cell.className = cellClass;
+                cell.className = cellClass; cell.dataset.sq = i;
                 if (isMystery) cell.title = 'Mystery Square';
 
                 const header = el('div', 'flex justify-between items-center w-full');
@@ -3997,6 +4019,24 @@ fb('<i class="fa-solid fa-circle-half-stroke"></i>', 'vq-light', () => { documen
 document.body.appendChild(fab); if (LS('vq_light', false)) document.documentElement.classList.add('light');
 showScreen = (orig => function (id) { orig(id); updEvent(); if (id !== 'game-screen') { clearInterval(vq.clock); $('vq-clock')?.remove(); } })(showScreen);
 showSetup = (orig => function () { orig(); setupUI(); })(showSetup);
+
+/* ---- Direction guide: arrows in the gaps between squares, START to FINISH ---- */
+function drawGuide() {
+  const g = $('board-grid'); if (!g) return; g.querySelector('.vq-guide')?.remove();
+  const gr = g.getBoundingClientRect(), cells = {}; if (!gr.width) return;
+  g.querySelectorAll('[data-sq]').forEach(c => cells[c.dataset.sq] = c);
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'vq-guide');
+  svg.setAttribute('width', gr.width); svg.setAttribute('height', gr.height); svg.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:20';
+  const c = i => { const r = cells[i].getBoundingClientRect(); return [r.left - gr.left + r.width / 2, r.top - gr.top + r.height / 2]; };
+  for (let i = 0; i < 20; i++) {
+    if (!cells[i] || !cells[i + 1]) continue; const [ax, ay] = c(i), [bx, by] = c(i + 1);
+    const t = document.createElementNS(ns, 'path'); t.setAttribute('d', 'M8 0L-5 -8L-2 0L-5 8Z'); t.setAttribute('fill', '#5eead4'); t.setAttribute('stroke', '#0f172a'); t.setAttribute('stroke-width', '1.5'); t.setAttribute('stroke-linejoin', 'round');
+    t.setAttribute('transform', `translate(${(ax + bx) / 2} ${(ay + by) / 2}) rotate(${Math.atan2(by - ay, bx - ax) * 180 / Math.PI})`); svg.appendChild(t);
+  }
+  g.appendChild(svg);
+}
+renderBoard = (orig => function (a) { orig(a); drawGuide(); })(renderBoard);
+new ResizeObserver(() => drawGuide()).observe($('board-grid'));
 renderProg();
 })();
 
